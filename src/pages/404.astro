@@ -1,0 +1,39 @@
+---
+// Not-found page, in the default locale (a static host serves one 404 file).
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Button from '../components/ui/Button.astro';
+import { defaultLocale } from '../i18n/config';
+import { localeUrl } from '../i18n/urls';
+import { makeT } from '../i18n/strings';
+
+const site = await getEntry('site', `${defaultLocale}/site`);
+const ui = await getEntry('ui', `${defaultLocale}/ui`);
+if (!site || !ui) throw new Error(`Missing site or ui content for ${defaultLocale}`);
+const t = makeT(ui.data);
+---
+
+<Base locale={defaultLocale} title={t('notFound.title')} description={t('notFound.body')} site={site.data} t={t}>
+  <section class="nf">
+    <h1>{t('notFound.title')}</h1>
+    <p>{t('notFound.body')}</p>
+    <Button href={localeUrl(defaultLocale)} variant="primary">{t('notFound.back')}</Button>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    max-width: var(--oaf-layout-max);
+    margin-inline: auto;
+    padding: calc(var(--oaf-layout-header) + var(--oaf-space-section)) var(--oaf-space-gutter) var(--oaf-space-section);
+  }
+
+  h1 {
+    font-size: var(--oaf-text-h2);
+  }
+
+  p {
+    margin-block: var(--oaf-space-4) var(--oaf-space-8);
+    color: var(--oaf-color-fg-muted);
+  }
+</style>

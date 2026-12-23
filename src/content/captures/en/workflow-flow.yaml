@@ -1,0 +1,6 @@
+# Product capture 14. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/workflow-flow.light.png
+dark: ../../../assets/media/workflow-flow.dark.png
+narrowLight: ../../../assets/media/workflow-flow.mobile-light.png
+narrowDark: ../../../assets/media/workflow-flow.mobile-dark.png
+alt: 'The workflow Lead triage flow: Manual start, then the agent, then an Approval with approved and rejected ports, then Write a file.'

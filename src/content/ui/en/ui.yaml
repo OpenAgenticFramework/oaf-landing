@@ -1,0 +1,19 @@
+# Interface strings for this locale. Placeholders in braces are filled in by the components.
+skip.toContent: Skip to content
+nav.chapters: Chapters
+nav.footer: Footer
+# The theme button names the theme it switches to.
+theme.toLight: Light theme
+theme.toDark: Dark theme
+code.label: Terminal
+code.copy: Copy
+code.copyLabel: 'Copy the {count} commands'
+code.copied: Copied
+code.copyFailed: Select and copy
+notFound.title: Page not found
+notFound.body: There is no page at this address.
+notFound.back: Back to the start
+list.separator: ', '
+media.videoSlot: 'Video slot: muted 16:9 loop, poster shown'
+media.pause: Pause video
+media.play: Play video

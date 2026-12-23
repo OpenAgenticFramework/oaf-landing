@@ -1,0 +1,60 @@
+---
+// Recursive part of Diagram.astro: renders nodes, edges and groups. Styles live in Diagram.astro.
+import type { RChild } from './diagram';
+
+interface Props {
+  children: RChild[];
+  separator: string;
+}
+
+const { children, separator } = Astro.props;
+const Self = Astro.self;
+---
+
+{
+  children.map((c) =>
+    c.type === 'edge' ? (
+      <span class="dg-edge dg-step" style={`--i:${c.i}`} aria-hidden="true">
+        <svg class="dg-h" viewBox="0 0 72 16">
+          <path class="dg-line" d="M2 8H60" />
+          <path class="dg-chev dg-chev-cut" d="M27 3.5 32.5 8 27 12.5" />
+          <path class="dg-chev dg-chev-ink" d="M27 3.5 32.5 8 27 12.5" />
+          <path class="dg-head" d="M60 3.5 69 8 60 12.5z" />
+        </svg>
+        <svg class="dg-v" viewBox="0 0 16 56">
+          <path class="dg-line" d="M8 2V44" />
+          <path class="dg-chev dg-chev-cut" d="M3.5 19 8 24.5 12.5 19" />
+          <path class="dg-chev dg-chev-ink" d="M3.5 19 8 24.5 12.5 19" />
+          <path class="dg-head" d="M3.5 44 8 53 12.5 44z" />
+        </svg>
+      </span>
+    ) : c.type === 'node' ? (
+      <div class:list={['dg-node', 'dg-step', c.key && 'dg-key']} style={`--i:${c.i}`}>
+        <span class="dg-title">{c.title}</span>
+        {c.sub && <span class="dg-sub">{c.sub}</span>}
+        {c.cycle && (
+          <span class="dg-cycle">
+            <span class="dg-cycle-list">{c.cycle.join(separator)}</span>
+            <span class="dg-cycle-anim" data-n={c.cycle.length} aria-hidden="true">
+              {c.cycle.map((name) => (
+                <span>{name}</span>
+              ))}
+            </span>
+          </span>
+        )}
+        {c.runs > 0 && (
+          <span class="dg-runs" aria-hidden="true">
+            {Array.from({ length: c.runs }, () => (
+              <i />
+            ))}
+          </span>
+        )}
+      </div>
+    ) : (
+      <div class="dg-group" data-dir={c.dir} data-framed={c.framed ? 'true' : 'false'} data-narrow={c.narrow}>
+        {c.label && <span class="dg-group-label">{c.label}</span>}
+        <Self children={c.children} separator={separator} />
+      </div>
+    ),
+  )
+}

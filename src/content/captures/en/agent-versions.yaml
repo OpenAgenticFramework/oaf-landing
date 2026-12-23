@@ -1,0 +1,6 @@
+# Product capture 12. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/agent-versions.light.png
+dark: ../../../assets/media/agent-versions.dark.png
+narrowLight: ../../../assets/media/agent-versions.mobile-light.png
+narrowDark: ../../../assets/media/agent-versions.mobile-dark.png
+alt: 'The Versions tab of an agent: Version 2 is live, Version 1 stays available with "Make this version live".'

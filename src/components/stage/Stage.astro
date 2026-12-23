@@ -1,0 +1,103 @@
+---
+// The one persistent screen (structure A, docs/adr/0005-stage-structure.md). Rendered once per
+// page from the stage plan; shown only in the cinematic path. Purely visual (aria-hidden): every
+// scene carries its own text, and its still with alt text, in reading order.
+import type { StagePlan } from '../../scene/stage';
+import FlowSvg from './FlowSvg.astro';
+import RigNest from './RigNest.astro';
+
+interface Props {
+  plan: StagePlan;
+  /** Address in the bar above the screen. */
+  screenUrl: string;
+}
+
+const { plan, screenUrl } = Astro.props;
+// Loop files are served from public/media/ under the base path.
+const media = (file: string) => `${import.meta.env.BASE_URL}media/${file}`;
+const hasLoop = plan.shots.some((s) => s.loop);
+---
+
+<div class="stage" aria-hidden="true">
+  {
+    plan.diagrams.map((d) => (
+      <div class={`sd sd-${d.scene}`}>
+        {d.nodes.map((n) => (
+          <div class:list={['sdi', n.kind, n.runs > 0 && 'ws', n.cls, !n.narrow && 'only-wide']}>
+            {n.kind === 'group' && <span class="glabel">{n.label}</span>}
+            {(n.kind === 'tag' || n.kind === 'note') && n.label}
+            {n.kind === 'node' && (
+              <>
+                {n.cycle ? (
+                  <b class="cyc">
+                    {n.cycle.map((name) => (
+                      <i>{name}</i>
+                    ))}
+                  </b>
+                ) : (
+                  <b>{n.title}</b>
+                )}
+                {n.sub && <span>{n.sub}</span>}
+                {n.runs > 0 && (
+                  <span class="runs">
+                    {Array.from({ length: n.runs }, () => (
+                      <i />
+                    ))}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        ))}
+        {d.edges.map((e) =>
+          e.bus ? (
+            <i class:list={['sdi', 'bus', e.cls, !e.wide && 'only-narrow']} />
+          ) : (
+            <i class:list={['sdi', 'eg', e.cls, !e.wide && 'only-narrow']} data-d={e.dir} data-m={e.dirNarrow ?? e.dir}>
+              <u />
+            </i>
+          ),
+        )}
+      </div>
+    ))
+  }
+  <RigNest rigs={plan.rigs}>
+    <div class="sbar"><i></i><i></i><i></i><span>{screenUrl}</span></div>
+    <div class="screen">
+      {
+        plan.shots.map((s) => (
+          <div class:list={['shot', s.cls, `i-${s.capture}`, s.narrowCapture && 'pm']}>
+            {s.loop && (
+              <video class="loop" data-scene={s.scene} data-light={media(s.loop.light)} data-dark={media(s.loop.dark)} muted loop playsinline preload="none" />
+            )}
+            {s.rings.map((r) => (
+              <>
+                {r.wide && (
+                  <span class:list={['ring', r.cls, r.dim && 'spot', r.wide.below && 'tab-below', 'only-wide']} style={r.wide.style}>
+                    <b>{r.label}</b>
+                  </span>
+                )}
+                {r.narrow && (
+                  <span class:list={['ring', r.cls, r.dim && 'spot', r.narrow.below && 'tab-below', 'only-narrow']} style={r.narrow.style}>
+                    <b>{r.label}</b>
+                  </span>
+                )}
+              </>
+            ))}
+            {s.flow && <FlowSvg flow={s.flow} />}
+            {s.videoTag && <span class="vtag">{s.videoTag}</span>}
+          </div>
+        ))
+      }
+    </div>
+  </RigNest>
+</div>
+{
+  /* Only on pages with a loop file (budget of its own in tests/smoke.spec.ts). Runs once the
+     scenes are parsed. In the cinematic path, the loops of the scene on screen play
+     (file of the current theme, set on first play); every other loop pauses. A Pause button in the
+     scene's caption plate stops them all (WCAG 2.2.2). Fallback and reduced motion show posters. */
+  hasLoop && (
+    <script is:inline data-loop-script>addEventListener('DOMContentLoaded',function(){var d=document.documentElement;if(!d.classList.contains('cine'))return;var vs=[].slice.call(document.querySelectorAll('video.loop')),bs=[].slice.call(document.querySelectorAll('[data-vpause]')),cur,off=false;function run(){vs.forEach(function(v){if(!off&&v.dataset.scene===cur&&v.getClientRects().length){var t=d.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(!v.src)v.src=v.dataset[t];v.play().catch(function(){})}else v.pause()})}bs.forEach(function(b){b.hidden=false;b.addEventListener('click',function(){off=!off;bs.forEach(function(x){x.textContent=x.dataset[off?'play':'pause']});run()})});var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)cur=e.target.id});run()},{rootMargin:'-50% 0px -50% 0px'});document.querySelectorAll('.scene').forEach(function(s){io.observe(s)})});</script>
+  )
+}

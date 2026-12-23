@@ -1,0 +1,15 @@
+name: OpenAgenticFramework
+shortName: OAF
+screenUrl: localhost:8080
+install: { label: Install, href: '/#install' }
+footer:
+  # User decision: these seven links only; no copyright line, no Security or Contributing links.
+  links:
+    - { label: Install, href: '/#install' }
+    - { label: Docs, href: 'https://openagenticframework.github.io/OpenAgenticFramework/' }
+    - { label: Source, href: 'https://github.com/OpenAgenticFramework/OpenAgenticFramework' }
+    - { label: License (Apache 2.0), href: 'https://github.com/OpenAgenticFramework/OpenAgenticFramework/blob/main/LICENSE' }
+    - { label: Releases, href: 'https://github.com/OpenAgenticFramework/OpenAgenticFramework/releases' }
+    - { label: Issues, href: 'https://github.com/OpenAgenticFramework/OpenAgenticFramework/issues' }
+    - { label: Roadmap, href: 'https://openagenticframework.github.io/OpenAgenticFramework/overview/roadmap.html' }
+  note: Free software under the Apache License 2.0.

@@ -1,0 +1,6 @@
+# Product capture 15b. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/approval-request.light.png
+dark: ../../../assets/media/approval-request.dark.png
+narrowLight: ../../../assets/media/approval-request.mobile-light.png
+narrowDark: ../../../assets/media/approval-request.mobile-dark.png
+alt: 'The approval request opened, with Reject and Approve, what is asked and the run it holds.'

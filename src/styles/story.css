@@ -1,0 +1,637 @@
+/*
+ * The story around the stage: chapter scrubber, scene sections, caption plates, the stills of the
+ * fallback and reduced-motion paths, the install code block and the footer (docs/adr/0005).
+ * Reads semantic and component tokens only.
+ */
+
+/* ------------------------------------------------ header = chapter scrubber */
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--oaf-space-5);
+  height: var(--oaf-layout-header);
+  padding: 0 var(--oaf-space-gutter);
+  border-bottom: 1px solid var(--oaf-color-border);
+  background: var(--oaf-color-header-bg);
+}
+
+.brand {
+  color: var(--oaf-color-fg);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  color: var(--oaf-color-fg);
+}
+
+.brand .short {
+  display: none;
+}
+
+.scrub {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  min-width: 0;
+}
+
+.scrub ol {
+  display: flex;
+  width: 100%;
+}
+
+.scrub li {
+  flex: var(--L) 1 auto;
+  min-width: 0;
+}
+
+.scrub a {
+  display: block;
+  padding: var(--oaf-space-1-5) var(--oaf-space-2) var(--oaf-space-3);
+  overflow: hidden;
+  border-left: 2px solid var(--oaf-color-border-strong);
+  color: var(--oaf-color-fg-subtle);
+  font-size: var(--oaf-text-micro);
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.scrub a:hover {
+  color: var(--oaf-color-fg);
+}
+
+.scrub a[aria-current] {
+  border-left-color: var(--oaf-color-accent);
+  color: var(--oaf-color-fg);
+  font-weight: var(--oaf-font-weight-strong);
+}
+
+.scrub-track {
+  position: absolute;
+  right: 0;
+  bottom: 9px;
+  left: 0;
+  height: 3px;
+  background: var(--oaf-color-border);
+  pointer-events: none;
+}
+
+.scrub-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--oaf-color-accent);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+}
+
+.cine .scrub-fill {
+  animation: scrub-progress linear both;
+  animation-timeline: scroll(root);
+}
+
+@keyframes scrub-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.chapnow,
+.chapmenu {
+  display: none;
+}
+
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--oaf-space-2);
+}
+
+/* ------------------------------------------------ scenes: caption plates in reading order */
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100vh;
+  padding: calc(var(--oaf-layout-header) + var(--oaf-space-6)) var(--oaf-space-gutter) var(--oaf-space-10);
+}
+
+.cine .scene {
+  height: calc(var(--L) * 100vh);
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.cap {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: var(--oaf-layout-plate);
+  padding: 1.375rem 1.625rem var(--oaf-space-6);
+  border: var(--oaf-frame-border-width) solid var(--oaf-frame-border-color);
+  border-radius: var(--oaf-frame-radius);
+  background: var(--oaf-scene-plate-bg);
+  box-shadow: var(--oaf-scene-plate-shadow);
+}
+
+.cine .cap {
+  position: sticky;
+  bottom: 2.25rem;
+  margin-bottom: 2.25rem;
+}
+
+.cap h1 {
+  font-size: var(--oaf-text-hero);
+  line-height: var(--oaf-text-display-leading);
+}
+
+.cap h2 {
+  font-size: var(--oaf-text-scene);
+  line-height: var(--oaf-leading-heading);
+}
+
+.cap p {
+  max-width: 36rem;
+  margin-top: var(--oaf-space-3);
+  color: var(--oaf-color-fg-muted);
+}
+
+.cap .fine {
+  color: var(--oaf-color-fg-subtle);
+  font-size: var(--oaf-text-small);
+}
+
+.cap-lead {
+  max-width: 44rem;
+}
+
+.cap-lead .body p:first-child {
+  font-size: var(--oaf-text-lead);
+  line-height: 1.5;
+}
+
+.cap-wide {
+  max-width: min(48rem, 100%);
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--oaf-space-3) var(--oaf-space-5);
+  margin-top: var(--oaf-space-5);
+}
+
+.cap-wide .ctas {
+  margin-top: var(--oaf-space-3);
+}
+
+/* ------------------------------------------------ stills: the fallback and reduced-motion frames;
+   in the cinematic path they stay for screen readers only */
+.still {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--oaf-color-bg-subtle);
+}
+
+.cine .still {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.sframe {
+  position: absolute;
+  inset: var(--oaf-layout-header) 0 0 0;
+  overflow: hidden;
+}
+
+.sview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--img) 0 0 / 100% 100% no-repeat;
+}
+
+.sring {
+  position: absolute;
+  border: var(--oaf-scene-ring-width) solid var(--oaf-scene-ring-color);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--oaf-scene-ring-halo);
+}
+
+.play {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  display: none;
+  place-items: center;
+  width: var(--oaf-frame-play-size);
+  height: var(--oaf-frame-play-size);
+  border-radius: 50%;
+  background: var(--oaf-color-fg);
+  color: var(--oaf-color-bg-page);
+  box-shadow: var(--oaf-scene-plate-shadow);
+  translate: -50% -50%;
+}
+
+.rm .still .play {
+  display: grid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .still .play {
+    display: grid;
+  }
+}
+
+.play svg {
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  fill: currentColor;
+}
+
+.insets {
+  position: absolute;
+  top: calc(var(--oaf-layout-header) + var(--oaf-space-6));
+  z-index: 1;
+  display: flex;
+  gap: var(--oaf-space-4);
+}
+
+.insets.at-end {
+  right: var(--oaf-space-gutter);
+}
+
+.insets.at-start {
+  left: var(--oaf-space-gutter);
+}
+
+.inset {
+  display: block;
+  width: min(21vw, 19rem);
+  aspect-ratio: 16 / 10;
+  border: 2px solid var(--oaf-frame-border-color);
+  border-radius: var(--oaf-frame-radius);
+  background: var(--img) 0 0 / 100% 100% no-repeat;
+  box-shadow: var(--oaf-scene-plate-shadow);
+}
+
+/* A scene without a still (the last one) is just its caption plate. */
+:root:not(.cine) .scene.bare {
+  min-height: 0;
+  padding-top: 5rem;
+}
+
+/* Still diagrams (Why run it, Yours). */
+.sdg {
+  display: grid;
+  place-items: center;
+  padding: calc(var(--oaf-layout-header) + 2rem) var(--oaf-space-gutter) 16rem;
+  --surface-behind: var(--oaf-color-bg-subtle);
+}
+
+/* Pause button for stage video loops (shown by the loop script in the cinematic path only). */
+.vpause[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------ install code block */
+.code {
+  margin-top: var(--oaf-space-4);
+  border: 1px solid var(--oaf-code-border);
+  border-radius: var(--oaf-radius-lg);
+  background: var(--oaf-code-bg);
+  color: var(--oaf-code-fg);
+}
+
+/* The header bar holds the Copy button, so it can never sit on top of the code. */
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--oaf-space-3);
+  padding: var(--oaf-space-1-5) var(--oaf-space-2) var(--oaf-space-1-5) 1.125rem;
+  border-bottom: 1px solid var(--oaf-code-rule);
+}
+
+.code-bar span {
+  color: var(--oaf-code-label);
+  font: var(--oaf-font-weight-strong) var(--oaf-text-micro) / 1 var(--oaf-font-mono);
+}
+
+/* Each command wraps inside the block with a hanging indent, at spaces and after slashes only
+   (CodeBlock puts a <wbr> after them). A part wider than the block scrolls inside the block; the
+   Copy button sits in the bar above, never over the code. */
+.code pre {
+  margin: 0;
+  padding: 0.875rem 1.125rem var(--oaf-space-4);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  font: var(--oaf-font-weight-regular) 0.9375rem / 1.7 var(--oaf-font-mono);
+}
+
+.code code {
+  font: inherit;
+}
+
+.code .ln {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.copy {
+  flex: none;
+  min-height: var(--oaf-button-height-sm);
+  padding: 0 var(--oaf-space-3);
+  border: 2px solid var(--oaf-code-button-border);
+  border-radius: var(--oaf-radius-md);
+  background: transparent;
+  color: var(--oaf-code-fg);
+  font: var(--oaf-font-weight-strong) var(--oaf-text-micro) / 1 var(--oaf-font-text);
+  cursor: pointer;
+}
+
+.copy:hover {
+  border-color: var(--oaf-code-fg);
+}
+
+.copy:focus-visible {
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------ footer */
+.foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--oaf-space-4) var(--oaf-space-8);
+  padding: 1.75rem var(--oaf-space-gutter) 2.25rem;
+  border-top: 2px solid var(--oaf-color-fg);
+  background: var(--oaf-color-bg-page);
+}
+
+.foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oaf-space-2) var(--oaf-space-6);
+  font-size: var(--oaf-text-small);
+}
+
+.foot ul a {
+  color: var(--oaf-color-fg-muted);
+  text-decoration: none;
+}
+
+.foot ul a:hover {
+  color: var(--oaf-color-fg);
+  text-decoration: underline;
+}
+
+.foot p {
+  color: var(--oaf-color-fg-subtle);
+  font-size: var(--oaf-text-micro);
+}
+
+/* ------------------------------------------------ narrow screens: a designed phone layout */
+@media (max-width: 760px) {
+  :root {
+    --oaf-layout-header: 52px;
+  }
+
+  .brand .long {
+    display: none;
+  }
+
+  .brand .short {
+    display: inline;
+  }
+
+  .top {
+    gap: 0.625rem;
+  }
+
+  .scrub ol {
+    display: none;
+  }
+
+  .chapnow {
+    display: block;
+    padding-bottom: 6px;
+    overflow: hidden;
+    color: var(--oaf-color-fg);
+    font: var(--oaf-font-weight-strong) var(--oaf-text-small) / 1.2 var(--oaf-font-text);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .scrub-track {
+    bottom: 7px;
+  }
+
+  .chapmenu {
+    position: relative;
+    display: block;
+  }
+
+  .chapmenu summary {
+    list-style: none;
+  }
+
+  .chapmenu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chapmenu ol {
+    position: absolute;
+    top: calc(100% + var(--oaf-space-2));
+    right: 0;
+    z-index: 50;
+    min-width: 13rem;
+    padding: var(--oaf-space-1-5);
+    border: 2px solid var(--oaf-color-fg);
+    border-radius: var(--oaf-radius-md);
+    background: var(--oaf-color-bg-surface);
+    box-shadow: var(--oaf-scene-plate-shadow);
+  }
+
+  .chapmenu a {
+    display: block;
+    padding: 0.625rem var(--oaf-space-3);
+    color: var(--oaf-color-fg);
+    text-decoration: none;
+  }
+
+  .chapmenu a[aria-current] {
+    color: var(--oaf-color-accent);
+    font-weight: var(--oaf-font-weight-strong);
+  }
+
+  .chapmenu .theme-item {
+    margin-top: var(--oaf-space-1);
+    padding-top: var(--oaf-space-1);
+    border-top: 1px solid var(--oaf-color-border);
+  }
+
+  .chapmenu .theme-item button {
+    justify-content: flex-start;
+    width: 100%;
+    border: 0;
+  }
+
+  .bar-actions > .theme-toggle {
+    display: none;
+  }
+
+  .cap {
+    max-width: none;
+    padding: var(--oaf-space-4) 1.125rem 1.125rem;
+  }
+
+  .cine .cap {
+    bottom: var(--oaf-space-3);
+    margin: 0 0 var(--oaf-space-3);
+  }
+
+  .cine .scene {
+    padding-inline: var(--oaf-space-3);
+  }
+
+  .cap h1 {
+    font-size: 2.125rem;
+  }
+
+  .cap h2 {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  .cap p {
+    margin-top: var(--oaf-space-2);
+    font-size: 0.975rem;
+    line-height: 1.5;
+  }
+
+  .cap-lead .body p:first-child {
+    font-size: 1rem;
+  }
+
+  .ctas {
+    gap: var(--oaf-space-2) var(--oaf-space-4);
+    margin-top: 0.875rem;
+  }
+
+  .ctas .btn:not(.btn-text) {
+    min-height: 42px;
+    padding: 0 0.875rem;
+  }
+
+  .code pre {
+    padding: var(--oaf-space-3) 0.875rem 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  .code-bar {
+    padding-left: 0.875rem;
+  }
+
+  /* Stills on a phone: the capture on top, the caption plate overlapping its lower edge. */
+  :root:not(.cine) .scene {
+    display: block;
+    min-height: 0;
+    padding: var(--oaf-layout-header) 0 1.75rem;
+  }
+
+  .still {
+    position: relative;
+    inset: auto;
+    background: none;
+  }
+
+  .sframe {
+    position: relative;
+    inset: auto;
+    max-height: 64vh;
+    border-bottom: 2px solid var(--oaf-frame-border-color);
+  }
+
+  .sframe.pm .sview {
+    aspect-ratio: 390 / 844;
+    transform: translateY(var(--my, 0%));
+  }
+
+  .sframe.crop .sview {
+    aspect-ratio: var(--car);
+    background-size: var(--cw) auto;
+    background-position: var(--cx) var(--cy);
+  }
+
+  .sframe.crop .sring,
+  .sframe.crop .ov {
+    display: none;
+  }
+
+  .insets {
+    position: static;
+    gap: var(--oaf-space-2);
+    padding: var(--oaf-space-3) var(--oaf-space-3) 0;
+  }
+
+  .inset {
+    width: 50%;
+  }
+
+  .cap {
+    width: auto;
+    margin: -1.75rem var(--oaf-space-3) 0;
+  }
+
+  :root:not(.cine) .scene.bare {
+    padding-top: calc(var(--oaf-layout-header) + var(--oaf-space-4));
+  }
+
+  .scene.bare .cap {
+    margin-top: 0;
+  }
+
+  .sdg {
+    padding: var(--oaf-space-5) var(--oaf-space-3) 3.25rem;
+  }
+
+  .foot {
+    padding-bottom: 1.75rem;
+  }
+}

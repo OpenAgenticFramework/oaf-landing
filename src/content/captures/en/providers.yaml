@@ -1,0 +1,6 @@
+# Product capture 05. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/providers.light.png
+dark: ../../../assets/media/providers.dark.png
+narrowLight: ../../../assets/media/providers.mobile-light.png
+narrowDark: ../../../assets/media/providers.mobile-dark.png
+alt: 'Connections, AI providers: Local Ollama at http://localhost:11434 with 22 models and the badge "No key needed".'

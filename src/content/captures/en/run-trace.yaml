@@ -1,0 +1,6 @@
+# Product capture 08. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/run-trace.light.png
+dark: ../../../assets/media/run-trace.dark.png
+narrowLight: ../../../assets/media/run-trace.mobile-light.png
+narrowDark: ../../../assets/media/run-trace.mobile-dark.png
+alt: 'A finished workflow run drawn step by step: start, pages, read, table and save, each marked Done.'

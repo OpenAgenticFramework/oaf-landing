@@ -1,0 +1,53 @@
+---
+// What the fallback and reduced-motion paths show for a scene: its capture full bleed with static
+// focus rings, at most two framed insets, the flow edges, and the video-slot mark. In the
+// cinematic path it stays in the page for screen readers only (role="img" with the alt text).
+import type { Still } from '../../scene/schema';
+import type { FlowView } from '../../scene/stage';
+import { boxStyle, stillLayout } from '../../scene/stage';
+import FlowSvg from '../stage/FlowSvg.astro';
+import type { CaptureView } from '../types';
+
+interface Props {
+  still: Still;
+  captures: ReadonlyMap<string, CaptureView>;
+  flow?: FlowView;
+  videoLabel: string;
+}
+
+const { still, captures, flow, videoLabel } = Astro.props;
+const main = captures.get(still.capture)!;
+// A crop (cropNarrow) keeps the wide capture on phones even when a phone version exists.
+const pm = Boolean(main.narrowLight) && !still.cropNarrow;
+const layout = stillLayout(still, pm);
+const insets = still.insets.map((id) => captures.get(id)!);
+---
+
+<figure class="still">
+  <div class:list={['sframe', pm && 'pm', layout.crop && 'crop']} style={layout.crop}>
+    <div class:list={['sview', `i-${main.id}`, pm && 'pm']} style={layout.shift} role="img" aria-label={main.alt}>
+      {still.rings.map((b) => <span class="sring only-wide" style={boxStyle(b)} />)}
+      {pm && still.ringsNarrow.map((b) => <span class="sring only-narrow" style={boxStyle(b)} />)}
+      {flow && <FlowSvg flow={flow} />}
+      {
+        still.video && (
+          <>
+            <span class="play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+            </span>
+            <span class="vtag">{videoLabel}</span>
+          </>
+        )
+      }
+    </div>
+  </div>
+  {
+    insets.length > 0 && (
+      <div class:list={['insets', `at-${still.insetSide}`]}>
+        {insets.map((c) => (
+          <span class={`inset i-${c.id}`} role="img" aria-label={c.alt} />
+        ))}
+      </div>
+    )
+  }
+</figure>

@@ -1,0 +1,6 @@
+# Product capture 15. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/needs-you.light.png
+dark: ../../../assets/media/needs-you.dark.png
+narrowLight: ../../../assets/media/needs-you.mobile-light.png
+narrowDark: ../../../assets/media/needs-you.mobile-dark.png
+alt: 'Needs you: one open request, "Check the lead sort before it is saved", a workflow approval marked Needs you.'

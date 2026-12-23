@@ -1,0 +1,4 @@
+# Product capture 07. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/workflow-step-edit.light.png
+dark: ../../../assets/media/workflow-step-edit.dark.png
+alt: 'Editing one workflow step, "save (Write a file)": its name, content type and content, with "All changes saved".'

@@ -1,0 +1,16 @@
+slug: ''
+title: 'OpenAgenticFramework: build AI agents and workflows on machines you run'
+description: 'Free software under Apache 2.0. Describe a job in plain words, wire agents into workflows, pick any model, including local ones, and read every step each run takes.'
+order: 0
+# The page, top to bottom. Each id is a file in sections/en/: <page>/<nn-name>.md without .md.
+sections:
+  - en/home/00-hero
+  - en/home/01-why
+  - en/home/02-describe
+  - en/home/03-shape
+  - en/home/04-workflow
+  - en/home/05-change
+  - en/home/06-local
+  - en/home/07-trace
+  - en/home/08-own
+  - en/home/10-install

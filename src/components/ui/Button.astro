@@ -1,0 +1,13 @@
+---
+// A link styled as a button, or a plain text link. Labels come from content. Styles: base.css.
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'text';
+  size?: 'md' | 'sm';
+  class?: string;
+}
+
+const { href, variant = 'secondary', size = 'md', class: extra } = Astro.props;
+---
+
+<a class:list={[variant === 'text' ? 'btn-text' : ['btn', `btn-${variant}`], size === 'sm' && 'btn-sm', extra]} href={href}><slot /></a>

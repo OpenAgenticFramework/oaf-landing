@@ -1,0 +1,65 @@
+---
+// The chapter scrubber: chapter names across the header, each slot as wide as its scene is long,
+// with a progress line under them. On phones: the current chapter's name and the progress line;
+// the full list sits in the Chapters menu (layouts/Base.astro). The progress line follows the
+// page scroll (CSS in the cinematic path; a passive scroll listener otherwise).
+import type { Chapter } from '../types';
+
+interface Props {
+  chapters: Chapter[];
+  label: string;
+}
+
+const { chapters, label } = Astro.props;
+---
+
+<nav class="scrub" aria-label={label}>
+  <ol>
+    {
+      chapters.map((c) => (
+        <li style={`--L:${c.length}`}>
+          <a href={`#${c.anchor}`} data-chap={c.anchor}>
+            {c.name}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <span class="chapnow" data-chapnow aria-hidden="true">{chapters[0]?.name}</span>
+  <span class="scrub-track" aria-hidden="true"><span class="scrub-fill"></span></span>
+</nav>
+
+<script>
+  const root = document.documentElement;
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-chap]')];
+  const now = document.querySelector('[data-chapnow]');
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        for (const a of links) {
+          if (a.dataset.chap !== e.target.id) a.removeAttribute('aria-current');
+          else {
+            a.setAttribute('aria-current', 'location');
+            if (now) now.textContent = a.textContent;
+          }
+        }
+      }
+    },
+    { rootMargin: '-50% 0px -50% 0px' },
+  );
+  for (const s of document.querySelectorAll('.scene')) io.observe(s);
+  const menu = document.querySelector<HTMLDetailsElement>('.chapmenu');
+  menu?.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) menu.open = false;
+  });
+  if (!root.classList.contains('cine')) {
+    const fill = document.querySelector<HTMLElement>('.scrub-fill');
+    const update = () => {
+      const max = root.scrollHeight - innerHeight;
+      fill?.style.setProperty('--p', String(max > 0 ? scrollY / max : 0));
+    };
+    addEventListener('scroll', update, { passive: true });
+    update();
+  }
+</script>

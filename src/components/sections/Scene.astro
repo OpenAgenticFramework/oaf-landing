@@ -1,0 +1,82 @@
+---
+// One scene of the story: its still (fallback and reduced motion; screen readers in every path)
+// and its caption plate. The camera work happens on the shared stage (components/stage), fed by
+// all scenes; this section's height and view timeline drive it (docs/adr/0005-stage-structure.md).
+import Still from '../ui/Still.astro';
+import Diagram from '../ui/Diagram.astro';
+import CodeBlock from '../ui/CodeBlock.astro';
+import Button from '../ui/Button.astro';
+import { stillFlow } from '../../scene/stage';
+import { resolveHref } from '../../i18n/urls';
+import type { SectionProps } from '../types';
+
+type Props = SectionProps<'scene'>;
+const { data, locale, t, lead, captures } = Astro.props;
+
+const id = data.anchor;
+const Heading = lead ? 'h1' : 'h2';
+const still = data.still;
+const flowShot = still?.flow ? data.stage.shots.find((s) => s.capture === still.capture && s.flow) : undefined;
+const bare = !still && !data.diagram;
+const href = (h: string) => resolveHref(locale, h);
+// A scene with a video loop on the stage gets a Pause button (shown by the stage's loop script).
+const hasLoop = data.stage.shots.some((s) => s.video?.loop);
+---
+
+<section class:list={['scene', `sc-${id}`, bare && 'bare']} id={id} aria-labelledby={`h-${id}`} style={`--L:${data.length}`}>
+  {
+    still ? (
+      <Still still={still} captures={captures} flow={flowShot?.flow && stillFlow(flowShot.flow)} videoLabel={t('media.videoSlot')} />
+    ) : (
+      data.diagram && (
+        <figure class="still sdg">
+          <Diagram diagram={data.diagram} separator={t('list.separator')} />
+        </figure>
+      )
+    )
+  }
+  <div class:list={['cap', `cap-${id}`, lead && 'cap-lead', data.commands.length > 0 && 'cap-wide']}>
+    <Heading id={`h-${id}`}>{data.title}</Heading>
+    <div class="body"><slot /></div>
+    {
+      data.commands.length > 0 && (
+        <CodeBlock
+          commands={data.commands}
+          labels={{
+            label: t('code.label'),
+            copy: t('code.copy'),
+            copyLabel: t('code.copyLabel', { count: data.commands.length }),
+            copied: t('code.copied'),
+            failed: t('code.copyFailed'),
+          }}
+        />
+      )
+    }
+    {data.commandsNote && <p>{data.commandsNote}</p>}
+    {
+      data.ctas.length > 0 && (
+        <div class="ctas">
+          {data.ctas.map((c) => (
+            <Button href={href(c.href)} variant={c.variant}>
+              {c.label}
+            </Button>
+          ))}
+        </div>
+      )
+    }
+    {
+      hasLoop && (
+        <button class="btn btn-text btn-sm vpause" type="button" data-vpause data-pause={t('media.pause')} data-play={t('media.play')} hidden>
+          {t('media.pause')}
+        </button>
+      )
+    }
+    {
+      data.fine && (
+        <p class="fine">
+          {data.fine.text} {data.fine.link && <a href={href(data.fine.link.href)}>{data.fine.link.label}</a>}
+        </p>
+      )
+    }
+  </div>
+</section>

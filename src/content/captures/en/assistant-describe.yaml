@@ -1,0 +1,6 @@
+# Product capture 10. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/assistant-describe.light.png
+dark: ../../../assets/media/assistant-describe.dark.png
+narrowLight: ../../../assets/media/assistant-describe.mobile-light.png
+narrowDark: ../../../assets/media/assistant-describe.mobile-dark.png
+alt: 'The New agent dialog: the sentence "Read each new lead and sort it into hot, warm or cold, with a one-line reason." typed, and "With the assistant" selected.'

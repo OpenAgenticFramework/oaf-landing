@@ -1,0 +1,72 @@
+---
+// Two states, light and dark. The page starts in the system preference; the button names the
+// theme it switches to ("Dark theme" while the page is light). A click stores the choice in
+// localStorage under 'oaf-theme'; the boot script in layouts/Base.astro applies it before first
+// paint. Several buttons can be on the page (header, phone menu); they stay in step.
+interface Props {
+  labels: { toLight: string; toDark: string };
+}
+
+const { labels } = Astro.props;
+---
+
+<button
+  class="btn btn-secondary btn-sm theme-toggle"
+  type="button"
+  data-theme-toggle
+  data-to="dark"
+  data-label-light={labels.toLight}
+  data-label-dark={labels.toDark}
+>
+  <svg class="i-dark" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path>
+  </svg>
+  <svg class="i-light" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+    <path
+      d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"
+      stroke="currentColor"
+      stroke-width="1.4"
+      stroke-linecap="round"></path>
+  </svg>
+  <span data-theme-word>{labels.toDark}</span>
+</button>
+
+<script>
+  const root = document.documentElement;
+  const sys = matchMedia('(prefers-color-scheme: dark)');
+  const btns = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+  const now = () => root.dataset.theme ?? (sys.matches ? 'dark' : 'light');
+  const paint = () => {
+    const to = now() === 'dark' ? 'light' : 'dark';
+    for (const b of btns) {
+      b.dataset.to = to;
+      b.lastElementChild!.textContent = b.dataset[to === 'dark' ? 'labelDark' : 'labelLight']!;
+    }
+  };
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      const t = (root.dataset.theme = now() === 'dark' ? 'light' : 'dark');
+      try {
+        localStorage.setItem('oaf-theme', t);
+      } catch {
+        // Storage can be blocked; the choice then lasts for this page only.
+      }
+      paint();
+    });
+  }
+  sys.addEventListener('change', paint);
+  paint();
+</script>
+
+<style>
+  svg {
+    width: var(--oaf-space-4);
+    height: var(--oaf-space-4);
+  }
+
+  [data-to='dark'] .i-light,
+  [data-to='light'] .i-dark {
+    display: none;
+  }
+</style>

@@ -1,0 +1,33 @@
+---
+// Data-flow edges drawn over a capture, in data-flow order. With class names (cinematic path)
+// each edge and step dim is timed by the generated keyframes; without, they are simply shown.
+// The arrowhead marker (#ah) is defined once in layouts/Base.astro.
+import type { FlowView } from '../../scene/stage';
+
+interface Props {
+  flow: FlowView;
+}
+
+const { flow } = Astro.props;
+---
+
+{
+  flow.layers.map((layer) => (
+    <svg
+      class:list={['ov', layer.only === 'wide' && 'only-wide', layer.only === 'narrow' && 'only-narrow']}
+      viewBox={layer.viewBox}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {layer.dims.map((d) => (
+        <rect class:list={['dim', d.cls]} x={d.x} y={d.y} width={d.width} height={d.height} rx="10" />
+      ))}
+      {layer.edges.map((e) => (
+        <g class={e.cls || undefined}>
+          <path class="ov-under" d={e.d} />
+          <path class="ov-flow" d={e.d} marker-end="url(#ah)" />
+        </g>
+      ))}
+    </svg>
+  ))
+}

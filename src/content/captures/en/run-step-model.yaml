@@ -1,0 +1,6 @@
+# Product capture 16. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/run-step-model.light.png
+dark: ../../../assets/media/run-step-model.dark.png
+narrowLight: ../../../assets/media/run-step-model.mobile-light.png
+narrowDark: ../../../assets/media/run-step-model.mobile-dark.png
+alt: 'An agent run step: "Model call answered by lfm3:latest, 14949 ms, 246 tokens in, 314 out".'

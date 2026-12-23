@@ -1,0 +1,6 @@
+# Product capture 04. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/model-picker.light.png
+dark: ../../../assets/media/model-picker.dark.png
+narrowLight: ../../../assets/media/model-picker.mobile-light.png
+narrowDark: ../../../assets/media/model-picker.mobile-dark.png
+alt: 'The model list open on the agent Lead triage, listing the models of the Local Ollama provider.'

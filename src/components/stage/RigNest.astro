@@ -1,0 +1,22 @@
+---
+// Nests one rig per scene that moves the screen (outermost first), so their transforms compose.
+interface Props {
+  rigs: string[];
+}
+
+const { rigs } = Astro.props;
+const [first, ...rest] = rigs;
+const Self = Astro.self;
+---
+
+{
+  first ? (
+    <div class={`rig rig-${first}`}>
+      <Self rigs={rest}>
+        <slot />
+      </Self>
+    </div>
+  ) : (
+    <slot />
+  )
+}

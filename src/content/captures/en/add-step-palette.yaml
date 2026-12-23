@@ -1,0 +1,6 @@
+# Product capture 13. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/add-step-palette.light.png
+dark: ../../../assets/media/add-step-palette.dark.png
+narrowLight: ../../../assets/media/add-step-palette.mobile-light.png
+narrowDark: ../../../assets/media/add-step-palette.mobile-dark.png
+alt: 'A workflow canvas with the Add step palette open on Triggers: API call, Inbound email, Manual start, Schedule, Watcher, Webhook.'

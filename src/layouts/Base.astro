@@ -1,0 +1,111 @@
+---
+// Page shell: head, path switch, skip link, header (brand, chapter scrubber, theme, install),
+// the stage slot, footer. Every string arrives as props from the route; this layout reads no
+// content itself.
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/stage.css';
+import '../styles/story.css';
+import ThemeToggle from '../components/ui/ThemeToggle.astro';
+import Scrubber from '../components/ui/Scrubber.astro';
+import Button from '../components/ui/Button.astro';
+import { resolveHref } from '../i18n/urls';
+import type { Translate } from '../i18n/strings';
+import type { Locale } from '../i18n/config';
+import type { Chapter, SiteData } from '../components/types';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  site: SiteData;
+  t: Translate;
+  /** Chapters of the story (pages without scenes pass none). */
+  chapters?: Chapter[];
+}
+
+const { locale, title, description, site, t, chapters = [] } = Astro.props;
+const href = (h: string) => resolveHref(locale, h);
+// Files in public/ live under the base path (site.config.mjs).
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+const themeLabels = { toLight: t('theme.toLight'), toDark: t('theme.toDark') };
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" href={asset('fonts/AtkinsonHyperlegibleNext-wght.woff2')} as="font" type="font/woff2" crossorigin />
+    {
+      /* Before first paint: the theme (?theme= for captures, else the stored choice), reduced
+         motion (system setting or ?motion=reduce: class rm), and the cinematic path (class cine)
+         when scroll-driven animations and timeline-scope are supported, motion is allowed and
+         ?scenes=off is not set. Without this script the page shows the fallback path. */
+    }
+    <script is:inline>(function(){var d=document.documentElement,q=new URLSearchParams(location.search),t=q.get('theme'),s=null;try{s=localStorage.getItem('oaf-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=s;if(t==='light'||t==='dark')d.dataset.theme=t;var r=q.get('motion')==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;if(r)d.classList.add('rm');var c=window.CSS&&CSS.supports('animation-timeline: view()')&&CSS.supports('timeline-scope: --a');if(!r&&c&&q.get('scenes')!=='off')d.classList.add('cine')})();</script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t('skip.toContent')}</a>
+    <svg class="defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse">
+          <path class="ah" d="M0 0 L10 5 L0 10 z"></path>
+        </marker>
+      </defs>
+    </svg>
+    <header class="top">
+      <a class="brand" href={href(`/#${chapters[0]?.anchor ?? 'main'}`)}>
+        <span class="long">{site.name}</span><span class="short">{site.shortName}</span>
+      </a>
+      {chapters.length > 0 ? <Scrubber chapters={chapters} label={t('nav.chapters')} /> : <span class="scrub" />}
+      <div class="bar-actions">
+        {
+          chapters.length > 0 && (
+            <details class="chapmenu">
+              <summary class="btn btn-secondary btn-sm">{t('nav.chapters')}</summary>
+              <ol>
+                {chapters.map((c) => (
+                  <li>
+                    <a href={`#${c.anchor}`} data-chap={c.anchor}>
+                      {c.name}
+                    </a>
+                  </li>
+                ))}
+                <li class="theme-item">
+                  <ThemeToggle labels={themeLabels} />
+                </li>
+              </ol>
+            </details>
+          )
+        }
+        <ThemeToggle labels={themeLabels} />
+        <Button href={href(site.install.href)} variant="primary" size="sm">{site.install.label}</Button>
+      </div>
+    </header>
+
+    <slot name="stage" />
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <nav aria-label={t('nav.footer')}>
+        <ul>{site.footer.links.map((l) => <li><a href={href(l.href)}>{l.label}</a></li>)}</ul>
+      </nav>
+      {site.footer.note && <p>{site.footer.note}</p>}
+    </footer>
+  </body>
+</html>
+
+<style>
+  .defs {
+    position: absolute;
+  }
+</style>

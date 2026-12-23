@@ -1,0 +1,120 @@
+---
+// One route for every page in every locale. The composition layer: it reads the content store,
+// renders each section's body, plans the stage from the page's scenes (src/scene/stage.ts) and
+// hands typed props to the components.
+import { getCollection, getEntry, getEntries, render } from 'astro:content';
+import { getImage } from 'astro:assets';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Base from '../layouts/Base.astro';
+import Stage from '../components/stage/Stage.astro';
+import StageStyles from '../components/stage/StageStyles.astro';
+import { sectionComponents } from '../components/registry';
+import { defaultLocale, isLocale } from '../i18n/config';
+import { makeT } from '../i18n/strings';
+import { planStage } from '../scene/stage';
+import type { CaptureView, Chapter } from '../components/types';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+  return pages.map((page) => {
+    const locale = page.id.split('/')[0];
+    if (!isLocale(locale)) {
+      throw new Error(`content/pages/${page.id}: "${locale}" is not in i18n.config.mjs locales`);
+    }
+    const segments = [locale === defaultLocale ? '' : locale, page.data.slug].filter(Boolean);
+    // `undefined` matches the site root for the rest parameter.
+    return { params: { path: segments.length ? segments.join('/') : undefined }, props: { pageId: page.id, locale } };
+  });
+}
+
+const { pageId, locale } = Astro.props;
+
+// Astro derives currentLocale from the URL; it must agree with the content folder.
+if (Astro.currentLocale !== locale) {
+  throw new Error(`Locale mismatch on ${Astro.url.pathname}: URL says ${Astro.currentLocale}, content says ${locale}`);
+}
+
+const page = (await getEntry('pages', pageId))!;
+const site = await getEntry('site', `${locale}/site`);
+const ui = await getEntry('ui', `${locale}/ui`);
+if (!site || !ui) throw new Error(`Missing content/site/${locale}/site.yaml or content/ui/${locale}/ui.yaml`);
+const t = makeT(ui.data);
+
+const entries = await getEntries(page.data.sections);
+const sections = await Promise.all(
+  entries.map(async (entry, i) => {
+    if (!entry) throw new Error(`${pageId}: section ${i + 1} does not exist`);
+    if (!entry.id.startsWith(`${locale}/`)) throw new Error(`${pageId}: section ${entry.id} is not in locale ${locale}`);
+    const { Content } = await render(entry);
+    return { id: entry.id, data: entry.data, Content, lead: i === 0, last: i === entries.length - 1 };
+  }),
+);
+
+// Captures of this locale (alt text is per locale), as optimised WebP: wide files up to 2160 px
+// wide, phone files at their own width. Each scene names captures by id; unknown ids fail the build.
+const captureEntries = (await getCollection('captures')).filter((c) => c.id.startsWith(`${locale}/`));
+const captureList: CaptureView[] = await Promise.all(
+  captureEntries.map(async (c) => {
+    const id = c.id.slice(locale.length + 1);
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`content/captures/${c.id}: file names are lower case words and hyphens`);
+    const wide = async (img: ImageMetadata) => (await getImage({ src: img, width: Math.min(img.width, 2160), format: 'webp', quality: 72 })).src;
+    const narrow = async (img?: ImageMetadata) => (img ? (await getImage({ src: img, width: img.width, format: 'webp', quality: 80 })).src : undefined);
+    return {
+      id,
+      alt: c.data.alt,
+      light: await wide(c.data.light),
+      dark: await wide(c.data.dark),
+      narrowLight: await narrow(c.data.narrowLight),
+      narrowDark: await narrow(c.data.narrowDark),
+    };
+  }),
+);
+const captures = new Map(captureList.map((c) => [c.id, c]));
+
+const scenes = sections.map((s) => s.data);
+for (const s of scenes) {
+  const used = [...s.stage.shots.map((x) => x.capture), ...(s.still ? [s.still.capture, ...s.still.insets] : [])];
+  for (const id of used) {
+    if (!captures.has(id)) throw new Error(`${pageId}: scene "${s.anchor}" uses capture "${id}", missing in content/captures/${locale}/`);
+  }
+}
+
+// Video loops are files in public/media/ (docs/adr/0002-video-self-hosted.md).
+for (const s of scenes) {
+  for (const shot of s.stage.shots) {
+    for (const file of Object.values(shot.video?.loop ?? {})) {
+      if (!existsSync(join(process.cwd(), 'public', 'media', file))) {
+        throw new Error(`${pageId}: scene "${s.anchor}" plays public/media/${file}, which does not exist`);
+      }
+    }
+  }
+}
+
+const plan = planStage(
+  scenes.map((s) => ({ id: s.anchor, length: s.length, stage: s.stage })),
+  (id) => Boolean(captures.get(id)?.narrowLight),
+);
+// Only captures the page uses get CSS variables (and can be downloaded).
+const usedIds = new Set([
+  ...plan.shots.map((s) => s.capture),
+  ...scenes.flatMap((s) => (s.still ? [s.still.capture, ...s.still.insets] : [])),
+]);
+const chapters: Chapter[] = scenes.map((s) => ({ anchor: s.anchor, name: s.chapter, length: s.length }));
+---
+
+<Base locale={locale} title={page.data.title} description={page.data.description} site={site.data} t={t} chapters={chapters}>
+  <StageStyles slot="head" plan={plan} captures={captureList.filter((c) => usedIds.has(c.id))} />
+  <Stage slot="stage" plan={plan} screenUrl={site.data.screenUrl} />
+  {
+    sections.map((s) => {
+      const Section = sectionComponents[s.data.kind];
+      const Content = s.Content;
+      return (
+        <Section data={s.data} locale={locale} t={t} lead={s.lead} last={s.last} captures={captures}>
+          <Content />
+        </Section>
+      );
+    })
+  }
+</Base>

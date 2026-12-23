@@ -1,0 +1,6 @@
+# Product capture 03. Swap the picture by replacing the files (same names); see README.
+light: ../../../assets/media/agent-model-tools.light.png
+dark: ../../../assets/media/agent-model-tools.dark.png
+narrowLight: ../../../assets/media/agent-model-tools.mobile-light.png
+narrowDark: ../../../assets/media/agent-model-tools.mobile-dark.png
+alt: 'The agent Lead triage: its diagram with instructions, the model lfm3:latest and the tool web.fetch, next to the AI and Tools tab with Provider Local Ollama.'

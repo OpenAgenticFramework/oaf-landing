@@ -1,0 +1,541 @@
+/*
+ * The stage: one persistent screen for the whole story (cinematic path only; docs/adr/0005).
+ * Static rules live here; every scroll-driven move is generated from content by src/scene/stage.ts
+ * and attached under `.cine` (set by the head script when scroll-driven animations are supported
+ * and motion is allowed). Reads semantic and component tokens only.
+ */
+
+.stage {
+  display: none;
+}
+
+.cine .stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  perspective: var(--oaf-stage-perspective);
+  perspective-origin: 50% 38%;
+  background: var(--oaf-stage-backdrop);
+}
+
+/* One rig per scene that moves the screen; nested, so their transforms compose. Outside its
+   scene a rig rests at the identity pose. */
+.rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--oaf-stage-radius);
+  background: var(--oaf-color-bg-subtle);
+  outline: var(--oaf-stage-edge) solid var(--oaf-stage-edge-color);
+  box-shadow: var(--oaf-stage-shadow);
+}
+
+.sbar {
+  position: absolute;
+  right: calc(-1 * var(--oaf-stage-edge));
+  bottom: calc(100% + var(--oaf-stage-edge));
+  left: calc(-1 * var(--oaf-stage-edge));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--oaf-stage-bar-height);
+  padding: 0 22px;
+  border-radius: var(--oaf-stage-radius) var(--oaf-stage-radius) 0 0;
+  background: var(--oaf-stage-edge-color);
+  color: var(--oaf-color-bg-page);
+  font: var(--oaf-font-weight-regular) 20px / 1 var(--oaf-font-mono);
+}
+
+.sbar i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.7;
+}
+
+.sbar span {
+  margin-left: 10px;
+}
+
+/* A capture on the screen, laid out at its largest zoom (--K, generated) and scaled down by the
+   camera transform (generated); origin top left. */
+.shot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * var(--K, 1));
+  aspect-ratio: 16 / 10;
+  transform-origin: 0 0;
+  opacity: 0;
+  background: var(--img) 0 0 / 100% 100% no-repeat;
+  will-change: transform, opacity;
+}
+
+/* Focus rings over the real UI. --k is the camera zoom at that beat, so stroke and tab keep
+   their size on screen. */
+.ring {
+  position: absolute;
+  opacity: 0;
+  border: calc(var(--oaf-scene-ring-width) / var(--k)) solid var(--oaf-scene-ring-color);
+  border-radius: calc(6px / var(--k));
+  box-shadow: 0 0 0 calc(2px / var(--k)) var(--oaf-scene-ring-halo);
+}
+
+.ring.spot {
+  box-shadow:
+    0 0 0 calc(2px / var(--k)) var(--oaf-scene-ring-halo),
+    0 0 0 200vmax var(--oaf-scene-dim-color);
+}
+
+.ring b {
+  position: absolute;
+  bottom: calc(100% + 8px / var(--k));
+  left: calc(-3px / var(--k));
+  padding: calc(5px / var(--k)) calc(9px / var(--k));
+  border-radius: calc(3px / var(--k));
+  background: var(--oaf-scene-ring-color);
+  color: var(--oaf-color-fg-on-accent);
+  font: var(--oaf-font-weight-strong) calc(var(--oaf-scene-ring-label-size) / var(--k)) / 1.2 var(--oaf-font-text);
+  white-space: nowrap;
+  box-shadow: 0 calc(6px / var(--k)) calc(14px / var(--k)) calc(-6px / var(--k)) var(--oaf-shadow-tab);
+}
+
+/* Ring tab below the ring instead of above (when the ring sits at the top of a close-up). */
+.ring.tab-below b {
+  top: calc(100% + 8px / var(--k));
+  bottom: auto;
+}
+
+/* A video loop on a shot: under the rings and flow edges, the capture behind it is the poster. */
+.shot .loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vtag {
+  position: absolute;
+  top: 8.4%;
+  right: 1.4%;
+  padding: 5px 9px;
+  border: 2px dashed var(--oaf-color-border-strong);
+  border-radius: var(--oaf-radius-md);
+  background: var(--oaf-color-bg-surface);
+  color: var(--oaf-color-fg-muted);
+  font: var(--oaf-font-weight-strong) 12px / 1.2 var(--oaf-font-text);  /* Keeps its size on screen at the shot's layout zoom. */
+  transform: scale(var(--K, 1));
+  transform-origin: 100% 0;
+}
+
+/* Data-flow edges over product captures: dashes travel source to target; arrowheads stay. */
+.ov {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ov-under {
+  fill: none;
+  stroke: var(--oaf-stage-flow-halo);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.ov-flow {
+  fill: none;
+  stroke: var(--oaf-scene-ring-color);
+  stroke-width: 4;
+  stroke-dasharray: 9 7;
+  animation: ov-dash var(--oaf-diagram-edge-flow-duration) linear infinite;
+}
+
+.ah {
+  fill: var(--oaf-scene-ring-color);
+}
+
+@keyframes ov-dash {
+  from {
+    stroke-dashoffset: 16;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.dim {
+  fill: var(--oaf-stage-step-dim);
+  opacity: 0;
+}
+
+/* Stage diagrams (Why run it, Yours): HTML nodes placed around the shrunk screen. */
+.sd {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sdi {
+  position: absolute;
+  opacity: 0;
+}
+
+.sd .node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: var(--oaf-space-2) 0.875rem;
+  border: var(--oaf-diagram-node-border-width) solid var(--oaf-diagram-node-border);
+  border-radius: var(--oaf-diagram-node-radius);
+  background: var(--oaf-diagram-node-bg);
+  color: var(--oaf-diagram-node-fg);
+  box-shadow: var(--oaf-scene-plate-shadow);
+}
+
+.sd .node b {
+  font-size: var(--oaf-text-small);
+  font-weight: var(--oaf-font-weight-strong);
+  line-height: 1.25;
+}
+
+.sd .node > span {
+  color: var(--oaf-color-fg-muted);
+  font-size: var(--oaf-text-micro);
+  line-height: 1.3;
+}
+
+.sd .node.ws {
+  justify-content: space-between;
+  padding-block: 0.625rem;
+}
+
+.sd .group {
+  /* Above the edges, so an edge that crosses the group label passes behind it. */
+  z-index: 1;
+  border: 2px dashed var(--oaf-diagram-group-border);
+  border-radius: 8px;
+}
+
+.sd .glabel {
+  position: absolute;
+  top: 0.625rem;
+  left: 0.875rem;
+  padding: 0 var(--oaf-space-1);
+  background: var(--oaf-color-bg-page);
+  color: var(--oaf-color-fg-muted);
+  font: var(--oaf-font-weight-strong) var(--oaf-text-micro) / 1.2 var(--oaf-font-text);
+}
+
+.sd .tag {
+  display: flex;
+  align-items: flex-end;
+  color: var(--oaf-color-fg);
+  font: var(--oaf-font-weight-strong) var(--oaf-text-micro) / 1.2 var(--oaf-font-text);
+  white-space: nowrap;
+}
+
+.sd .note {
+  color: var(--oaf-color-fg-muted);
+  font: var(--oaf-font-weight-regular) var(--oaf-text-micro) / 1.3 var(--oaf-font-text);
+}
+
+.sd .runs {
+  display: flex;
+  gap: var(--oaf-space-2);
+}
+
+.sd .runs i {
+  width: var(--oaf-diagram-run-size);
+  height: var(--oaf-diagram-run-size);
+  border: 2px solid var(--oaf-diagram-run-color);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--oaf-diagram-run-color) 22%, transparent);
+  opacity: 0;
+  animation: sd-run var(--oaf-motion-run-cycle) var(--oaf-motion-ease-in-out) infinite;
+}
+
+.sd .runs i:nth-child(2) {
+  animation-delay: calc(var(--oaf-motion-run-cycle) / 3);
+}
+
+.sd .runs i:nth-child(3) {
+  animation-delay: calc(var(--oaf-motion-run-cycle) * 2 / 3);
+}
+
+@keyframes sd-run {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  12%,
+  55% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0;
+  }
+}
+
+.sd .cyc {
+  display: grid;
+}
+
+.sd .cyc i {
+  grid-area: 1 / 1;
+  font-style: normal;
+  opacity: 0;
+  animation: sd-cycle var(--oaf-motion-diagram-cycle) infinite;
+}
+
+.sd .cyc i:nth-child(2) {
+  animation-delay: calc(var(--oaf-motion-diagram-cycle) / 3);
+}
+
+.sd .cyc i:nth-child(3) {
+  animation-delay: calc(var(--oaf-motion-diagram-cycle) * 2 / 3);
+}
+
+@keyframes sd-cycle {
+  0% {
+    opacity: 0;
+  }
+
+  4%,
+  30% {
+    opacity: 1;
+  }
+
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Edges: dashes move in the data-flow direction (data-d wide, data-m narrow), arrowhead at the
+   target. */
+.sd .eg {
+  color: var(--oaf-diagram-edge-color);
+}
+
+.sd .eg u {
+  position: absolute;
+  inset: 0;
+}
+
+.sd .eg::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+}
+
+.sd .bus {
+  background: var(--oaf-diagram-edge-color);
+}
+
+.sd .eg[data-d='r'] u {
+  background: repeating-linear-gradient(90deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+  animation: sd-fr var(--oaf-diagram-edge-flow-duration) linear infinite;
+}
+
+.sd .eg[data-d='r']::after {
+  top: 50%;
+  right: -12px;
+  transform: translateY(-50%);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.sd .eg[data-d='u'] u {
+  background: repeating-linear-gradient(0deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+  animation: sd-fu var(--oaf-diagram-edge-flow-duration) linear infinite;
+}
+
+.sd .eg[data-d='u']::after {
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.sd .eg[data-d='d'] u {
+  background: repeating-linear-gradient(180deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+  animation: sd-fd var(--oaf-diagram-edge-flow-duration) linear infinite;
+}
+
+.sd .eg[data-d='d']::after {
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+@keyframes sd-fr {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: var(--oaf-diagram-edge-dash-period) 0;
+  }
+}
+
+@keyframes sd-fu {
+  from {
+    background-position: 0 var(--oaf-diagram-edge-dash-period);
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes sd-fd {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 0 var(--oaf-diagram-edge-dash-period);
+  }
+}
+
+/* ------------------------------------------------ narrow screens: the phone stage */
+@media (max-width: 760px) {
+  :root {
+    --oaf-stage-edge: 5px;
+    --oaf-stage-bar-height: 40px;
+  }
+
+  .sbar {
+    font-size: 16px;
+  }
+
+  .shot.pm {
+    aspect-ratio: 390 / 844;
+  }
+
+  .vtag {
+    top: 12%;
+    font-size: 11px;
+  }
+
+  /* No slot tags on the phone stage: they would sit on the capture's own controls. */
+  .cine .shot .vtag {
+    display: none;
+  }
+
+  /* Loops are recorded wide; a phone capture keeps its own still. */
+  .shot.pm .loop {
+    display: none;
+  }
+
+  /* Parts drawn on wide screens only (their display is set by two-class rules above). */
+  .sd .only-wide {
+    display: none;
+  }
+
+  .sd .tag,
+  .sd .glabel {
+    font-size: var(--oaf-text-xs);
+  }
+
+  .sd .node {
+    padding: var(--oaf-space-1-5) var(--oaf-space-2);
+  }
+
+  .sd .node b {
+    font-size: 0.8125rem;
+  }
+
+  .sd .node > span {
+    font-size: var(--oaf-text-2xs);
+  }
+
+  .sd .runs {
+    gap: 0.3rem;
+  }
+
+  .sd .runs i {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  /* Phone direction of each edge (data-m) replaces the wide one. */
+  .sd .eg[data-m='r'] u {
+    background: repeating-linear-gradient(90deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+    animation: sd-fr var(--oaf-diagram-edge-flow-duration) linear infinite;
+  }
+
+  .sd .eg[data-m='r']::after {
+    top: 50%;
+    right: -12px;
+    bottom: auto;
+    left: auto;
+    transform: translateY(-50%);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .sd .eg[data-m='d'] u {
+    background: repeating-linear-gradient(180deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+    animation: sd-fd var(--oaf-diagram-edge-flow-duration) linear infinite;
+  }
+
+  .sd .eg[data-m='d']::after {
+    top: auto;
+    right: auto;
+    bottom: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .sd .eg[data-m='u'] u {
+    background: repeating-linear-gradient(0deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+    animation: sd-fu var(--oaf-diagram-edge-flow-duration) linear infinite;
+  }
+
+  .sd .eg[data-m='u']::after {
+    top: -12px;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* Reduced motion never shows the stage; these keep loops still if it ever does. */
+.rm .ov-flow,
+.rm .sd .eg u,
+.rm .sd .runs i,
+.rm .sd .cyc i {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-flow,
+  .sd .eg u,
+  .sd .runs i,
+  .sd .cyc i {
+    animation: none;
+  }
+}

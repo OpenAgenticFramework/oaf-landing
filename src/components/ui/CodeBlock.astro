@@ -1,0 +1,50 @@
+---
+// Shell commands as one copyable block. A header bar holds the Copy button, so the button can
+// never cover a command. Each command is its own line that wraps with a hanging indent at spaces
+// and after slashes only (a <wbr> after each run of '/', so a URL never breaks inside a word); a
+// part too wide for the block scrolls inside the block. Copy joins the lines' text with newlines
+// (<wbr> adds no text).
+interface Props {
+  commands: string[];
+  labels: { label: string; copy: string; copyLabel: string; copied: string; failed: string };
+}
+
+const { commands, labels } = Astro.props;
+// 'https://github.com/a/b' -> ['https://', 'github.com/', 'a/', 'b']
+const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
+---
+
+<div class="code">
+  <div class="code-bar">
+    <span>{labels.label}</span>
+    <button
+      class="copy"
+      type="button"
+      data-copy
+      data-label-copy={labels.copy}
+      data-label-copied={labels.copied}
+      data-label-failed={labels.failed}
+      aria-label={labels.copyLabel}>{labels.copy}</button
+    >
+  </div>
+  <pre><code>{commands.map((c) => <span class="ln">{parts(c).map((p, i) => (i > 0 ? <><wbr />{p}</> : p))}</span>)}</code></pre>
+  <span class="sr-only" aria-live="polite" data-copy-status></span>
+</div>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const block = btn.closest('.code')!;
+    const status = block.querySelector('[data-copy-status]')!;
+    btn.addEventListener('click', () => {
+      const text = [...block.querySelectorAll('.ln')].map((l) => l.textContent).join('\n');
+      const say = (key: 'labelCopied' | 'labelFailed') => {
+        btn.textContent = status.textContent = btn.dataset[key]!;
+        setTimeout(() => (btn.textContent = btn.dataset.labelCopy!), 2000);
+      };
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+        () => say('labelCopied'),
+        () => say('labelFailed'),
+      );
+    });
+  }
+</script>

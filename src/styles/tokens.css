@@ -1,0 +1,287 @@
+/*
+ * Design tokens, look A "Signage". THREE LAYERS, top to bottom:
+ *   1. ref        --oaf-ref-*        raw values. Only this file reads them.
+ *   2. semantic   --oaf-color-*, --oaf-font-*, --oaf-text-*, --oaf-space-*, --oaf-radius-*,
+ *                 --oaf-motion-*, --oaf-shadow-*, --oaf-layout-*
+ *   3. component  --oaf-frame-*, --oaf-diagram-*, --oaf-button-*, --oaf-code-*, --oaf-scene-*,
+ *                 --oaf-stage-*
+ * Components and the other style files read layers 2 and 3 only (scripts/check-boundaries.mjs).
+ *
+ * Theme: light on :root, dark on [data-theme='dark']; with no stored choice the system decides
+ * (prefers-color-scheme). Colours resolve through light-dark(), so each token is defined once and
+ * follows color-scheme. Contract for a replacement look: docs/adr/0003-tokens-layer.md.
+ *
+ * Fonts, self-hosted in public/fonts/ (no CDN), SIL Open Font License 1.1 (licence files alongside):
+ *   Atkinson Hyperlegible Next 200 to 800 (Braille Institute, Applied Design Works),
+ *     googlefonts/atkinson-hyperlegible-next @ 7925f50f649b3813257faf2f4c0b381011f434f1
+ *   Atkinson Hyperlegible Mono 200 to 800 (Braille Institute),
+ *     googlefonts/atkinson-hyperlegible-next-mono @ 154d50362016cc3e873eb21d242cd0772384c8f9
+ */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fonts/AtkinsonHyperlegibleNext-wght.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Mono';
+  src: url('/fonts/AtkinsonHyperlegibleMono-wght.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- 1. ref ---------- */
+:root {
+  --oaf-ref-paper-0: #fbfbf8;
+  --oaf-ref-paper-50: #f3f2ec;
+  --oaf-ref-paper-100: #e8e7df;
+  --oaf-ref-paper-200: #cfcec5;
+  --oaf-ref-slate-500: #6e737a;
+  --oaf-ref-slate-600: #565b62;
+  --oaf-ref-slate-700: #3f444a;
+  --oaf-ref-ink-900: #14171a;
+  --oaf-ref-green-700: #0a6638;
+  --oaf-ref-green-800: #08512c;
+  --oaf-ref-yellow-400: #f0c419;
+  --oaf-ref-night-950: #0e1311;
+  --oaf-ref-night-900: #151b18;
+  --oaf-ref-night-850: #1a221e;
+  --oaf-ref-night-800: #2a332e;
+  --oaf-ref-night-500: #6f7a73;
+  --oaf-ref-night-400: #9aa39c;
+  --oaf-ref-night-300: #b9c0ba;
+  --oaf-ref-night-50: #edefea;
+  --oaf-ref-green-300: #5cc08a;
+  --oaf-ref-green-200: #86d3a8;
+  --oaf-ref-yellow-500: #e5ba2a;
+  --oaf-ref-green-ink: #0b1410;
+  /* shadows and scrims: ink with alpha */
+  --oaf-ref-ink-a12: #14171a1f;
+  --oaf-ref-ink-a25: rgb(10 14 12 / 0.25);
+  --oaf-ref-ink-a26: rgb(20 23 26 / 0.26);
+  --oaf-ref-ink-a40: rgb(10 14 12 / 0.4);
+  --oaf-ref-ink-a50: rgb(10 14 12 / 0.5);
+  --oaf-ref-ink-a55: rgb(10 14 12 / 0.55);
+  --oaf-ref-black-a30: #0000004d;
+  --oaf-ref-black-a42: rgb(0 0 0 / 0.42);
+  --oaf-ref-black-a45: rgb(0 0 0 / 0.45);
+
+  --oaf-ref-font-next: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+  --oaf-ref-font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+}
+
+/* ---------- 2. semantic ---------- */
+:root {
+  color-scheme: light;
+
+  /* colour */
+  --oaf-color-bg-page: light-dark(var(--oaf-ref-paper-50), var(--oaf-ref-night-950));
+  --oaf-color-bg-surface: light-dark(var(--oaf-ref-paper-0), var(--oaf-ref-night-900));
+  --oaf-color-bg-subtle: light-dark(var(--oaf-ref-paper-100), var(--oaf-ref-night-850));
+  --oaf-color-fg: light-dark(var(--oaf-ref-ink-900), var(--oaf-ref-night-50));
+  --oaf-color-fg-muted: light-dark(var(--oaf-ref-slate-700), var(--oaf-ref-night-300));
+  --oaf-color-fg-subtle: light-dark(var(--oaf-ref-slate-600), var(--oaf-ref-night-400));
+  --oaf-color-fg-on-accent: light-dark(var(--oaf-ref-paper-0), var(--oaf-ref-green-ink));
+  --oaf-color-border: light-dark(var(--oaf-ref-paper-200), var(--oaf-ref-night-800));
+  --oaf-color-border-strong: light-dark(var(--oaf-ref-slate-500), var(--oaf-ref-night-500));
+  --oaf-color-accent: light-dark(var(--oaf-ref-green-700), var(--oaf-ref-green-300));
+  --oaf-color-accent-hover: light-dark(var(--oaf-ref-green-800), var(--oaf-ref-green-200));
+  --oaf-color-focus: light-dark(var(--oaf-ref-green-700), var(--oaf-ref-green-300));
+  --oaf-color-marker: light-dark(var(--oaf-ref-yellow-400), var(--oaf-ref-yellow-500));
+  --oaf-color-code-bg: light-dark(var(--oaf-ref-ink-900), var(--oaf-ref-night-900));
+  --oaf-color-code-fg: light-dark(var(--oaf-ref-paper-50), var(--oaf-ref-night-50));
+  --oaf-color-selection-bg: light-dark(var(--oaf-ref-yellow-400), var(--oaf-ref-green-800));
+  --oaf-color-success: var(--oaf-color-accent);
+  /* Opaque: the stage scrolls under the header and must not show through it. */
+  --oaf-color-header-bg: var(--oaf-color-bg-page);
+  --oaf-color-scrim: light-dark(var(--oaf-ref-ink-a26), var(--oaf-ref-black-a42));
+
+  /* type */
+  --oaf-font-display: var(--oaf-ref-font-next);
+  --oaf-font-text: var(--oaf-ref-font-next);
+  --oaf-font-sans: var(--oaf-ref-font-next);
+  --oaf-font-mono: var(--oaf-ref-font-mono);
+  --oaf-font-serif-text: var(--oaf-ref-font-next);
+  --oaf-font-display-weight: 800;
+  --oaf-font-weight-regular: 400;
+  --oaf-font-weight-medium: 500;
+  --oaf-font-weight-strong: 700;
+  --oaf-text-hero: clamp(2.5rem, 1.55rem + 3.3vw, 4.5rem);
+  --oaf-text-h2: clamp(1.875rem, 1.3rem + 1.9vw, 3rem);
+  --oaf-text-scene: clamp(1.625rem, 1.05rem + 1.45vw, 2.5rem);
+  --oaf-text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --oaf-text-body: 1.0625rem;
+  --oaf-text-base: var(--oaf-text-body);
+  --oaf-text-small: 0.9375rem;
+  --oaf-text-nav: var(--oaf-text-small);
+  --oaf-text-md: 0.875rem;
+  --oaf-text-micro: 0.8125rem;
+  --oaf-text-sm: var(--oaf-text-micro);
+  --oaf-text-xs: 0.75rem;
+  --oaf-text-2xs: 0.6875rem;
+  --oaf-text-display-tracking: -0.02em;
+  --oaf-text-display-leading: 1.02;
+  --oaf-text-body-leading: 1.6;
+  --oaf-leading-tight: 1.02;
+  --oaf-leading-heading: 1.06;
+  --oaf-leading-body: 1.6;
+  --oaf-tracking-heading: -0.02em;
+  --oaf-tracking-hero: -0.02em;
+
+  /* space (4 px base, fluid section rhythm) */
+  --oaf-space-1: 0.25rem;
+  --oaf-space-1-5: 0.375rem;
+  --oaf-space-2: 0.5rem;
+  --oaf-space-3: 0.75rem;
+  --oaf-space-4: 1rem;
+  --oaf-space-5: 1.25rem;
+  --oaf-space-6: 1.5rem;
+  --oaf-space-8: 2rem;
+  --oaf-space-10: 2.5rem;
+  --oaf-space-12: 3rem;
+  --oaf-space-16: 4rem;
+  --oaf-space-gutter: clamp(1rem, 0.3rem + 3.2vw, 3rem);
+  --oaf-space-section: clamp(4.5rem, 3rem + 5vw, 8rem);
+  --oaf-space-max: 1280px;
+  --oaf-radius-sm: 2px;
+  --oaf-radius-md: 3px;
+  --oaf-radius-lg: 4px;
+  --oaf-radius-pill: 999px;
+
+  /* layout */
+  --oaf-layout-max: 80rem;
+  --oaf-layout-header: 56px;
+  --oaf-layout-plate: 39rem;
+  --oaf-layout-narrow: 760px;
+  --oaf-focus-width: 3px;
+  --oaf-focus-offset: 3px;
+
+  /* shadows */
+  --oaf-shadow-raised: 0 22px 44px -22px var(--oaf-ref-ink-a50), 0 3px 8px -4px var(--oaf-ref-ink-a25);
+  --oaf-shadow-deep: 0 50px 90px -40px var(--oaf-ref-ink-a55), 0 14px 30px -16px var(--oaf-ref-ink-a40);
+  --oaf-shadow-tab: var(--oaf-ref-black-a45);
+
+  /* motion (collapses under reduced motion, below) */
+  --oaf-motion-duration-fast: 120ms;
+  --oaf-motion-duration-base: 200ms;
+  --oaf-motion-duration-slow: 320ms;
+  --oaf-motion-duration-illustrate: 560ms;
+  --oaf-motion-duration-loop: 2400ms;
+  --oaf-motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --oaf-motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --oaf-motion-stagger: 60ms;
+  --oaf-motion-reveal-distance: 28px;
+  --oaf-motion-handoff-distance: 40px;
+  --oaf-motion-camera-scale: 1.55;
+  --oaf-motion-camera-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Time-based loops that also run without scroll support: provider names, run boxes. */
+  --oaf-motion-diagram-cycle: 9000ms;
+  --oaf-motion-run-cycle: 4200ms;
+}
+
+/* ---------- 3. component ---------- */
+:root {
+  /* diagram (edges are drawn source to target; dashes travel that way) */
+  --oaf-diagram-edge-color: var(--oaf-color-fg);
+  --oaf-diagram-edge-width: 3px;
+  --oaf-diagram-edge-dash: 6px;
+  --oaf-diagram-edge-gap: 6px;
+  --oaf-diagram-edge-dash-gap: 6px;
+  --oaf-diagram-edge-dash-period: calc(6px + 6px);
+  --oaf-diagram-edge-flow-duration: 1000ms;
+  --oaf-diagram-edge-length: 4.5rem;
+  --oaf-diagram-edge-length-v: 3rem;
+  --oaf-diagram-node-bg: var(--oaf-color-bg-surface);
+  --oaf-diagram-node-fg: var(--oaf-color-fg);
+  --oaf-diagram-node-border: var(--oaf-color-border-strong);
+  --oaf-diagram-node-border-width: 2px;
+  --oaf-diagram-node-radius: 2px;
+  --oaf-diagram-node-key: var(--oaf-color-accent);
+  --oaf-diagram-node-key-border: var(--oaf-diagram-node-key);
+  --oaf-diagram-node-min-width: 11rem;
+  --oaf-diagram-node-narrow-width: 9.5rem;
+  --oaf-diagram-group-border: var(--oaf-color-border-strong);
+  --oaf-diagram-run-color: var(--oaf-color-accent);
+  --oaf-diagram-run-size: 1.125rem;
+
+  /* frame (screenshots and video slots, 16:9 for loops) */
+  --oaf-frame-bg: var(--oaf-color-bg-surface);
+  --oaf-frame-border: var(--oaf-color-fg);
+  --oaf-frame-border-color: var(--oaf-color-fg);
+  --oaf-frame-border-width: 2px;
+  --oaf-frame-radius: 4px;
+  --oaf-frame-shadow: 0 1px 0 light-dark(var(--oaf-ref-ink-a12), var(--oaf-ref-black-a30));
+  --oaf-frame-bar-height: 32px;
+  --oaf-frame-bar-bg: var(--oaf-color-code-bg);
+  --oaf-frame-bar-fg: var(--oaf-color-code-fg);
+  --oaf-frame-video-ratio: 16 / 9;
+  --oaf-frame-play-size: 72px;
+
+  /* buttons */
+  --oaf-button-height: 44px;
+  --oaf-button-height-sm: 36px;
+  --oaf-button-radius: var(--oaf-radius-md);
+
+  /* code block (install) */
+  --oaf-code-bg: var(--oaf-color-code-bg);
+  --oaf-code-fg: var(--oaf-color-code-fg);
+  --oaf-code-border: var(--oaf-color-border-strong);
+  --oaf-code-rule: color-mix(in oklab, var(--oaf-color-code-fg) 22%, transparent);
+  --oaf-code-label: color-mix(in oklab, var(--oaf-color-code-fg) 80%, var(--oaf-color-code-bg));
+  --oaf-code-button-border: color-mix(in oklab, var(--oaf-color-code-fg) 55%, transparent);
+
+  /* scene: focus rings, spotlight, caption plates */
+  --oaf-scene-ring-color: var(--oaf-color-accent);
+  --oaf-scene-ring-width: 3px;
+  --oaf-scene-ring-halo: var(--oaf-color-bg-surface);
+  --oaf-scene-ring-label-size: 14px;
+  --oaf-scene-dim-color: var(--oaf-color-scrim);
+  --oaf-scene-plate-bg: var(--oaf-color-bg-surface);
+  --oaf-scene-plate-shadow: var(--oaf-shadow-raised);
+
+  /* stage: the one persistent screen */
+  --oaf-stage-edge: 8px;
+  --oaf-stage-edge-color: var(--oaf-color-fg);
+  --oaf-stage-radius: 10px;
+  --oaf-stage-shadow: var(--oaf-shadow-deep);
+  --oaf-stage-perspective: 1700px;
+  --oaf-stage-bar-height: 52px;
+  --oaf-stage-backdrop: radial-gradient(120% 90% at 70% 30%, var(--oaf-color-bg-subtle), var(--oaf-color-bg-page) 70%);
+  --oaf-stage-flow-halo: var(--oaf-color-bg-surface);
+  --oaf-stage-step-dim: var(--oaf-color-bg-page);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+  }
+}
+
+/* ---------- motion off when the reader asks for less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --oaf-motion-duration-fast: 0ms;
+    --oaf-motion-duration-base: 0ms;
+    --oaf-motion-duration-slow: 0ms;
+    --oaf-motion-duration-illustrate: 0ms;
+    --oaf-motion-duration-loop: 0ms;
+    --oaf-motion-stagger: 0ms;
+    --oaf-diagram-edge-flow-duration: 0ms;
+    --oaf-motion-diagram-cycle: 0ms;
+    --oaf-motion-run-cycle: 0ms;
+    --oaf-motion-camera-scale: 1;
+    --oaf-motion-handoff-distance: 0px;
+    --oaf-motion-reveal-distance: 0px;
+  }
+}

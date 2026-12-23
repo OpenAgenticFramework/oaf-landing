@@ -1,0 +1,40 @@
+---
+// The stage's generated CSS (src/scene/stage.ts) and the capture images as CSS variables, so the
+// theme picks one file and the other theme's file is never downloaded. Captures are background
+// images (`--img`) of shots, stills and insets: .i-<capture> picks the wide file, .pm.i-<capture>
+// the phone file on narrow screens.
+import type { CaptureView } from '../types';
+import type { StagePlan } from '../../scene/stage';
+
+interface Props {
+  plan: StagePlan;
+  captures: CaptureView[];
+}
+
+const { plan, captures } = Astro.props;
+const url = (u: string) => `url("${u}")`;
+const vars = (theme: 'light' | 'dark') =>
+  captures
+    .flatMap((c) => {
+      const wide = theme === 'light' ? c.light : c.dark;
+      const narrow = theme === 'light' ? c.narrowLight : c.narrowDark;
+      return [`--i-${c.id}:${url(wide)}`, ...(narrow ? [`--i-${c.id}-n:${url(narrow)}`] : [])];
+    })
+    .join(';');
+
+const media = [
+  `:root{${vars('light')}}`,
+  `:root[data-theme='dark']{${vars('dark')}}`,
+  `@media (prefers-color-scheme: dark){:root:not([data-theme]){${vars('dark')}}}`,
+  captures.map((c) => `.i-${c.id}{--img:var(--i-${c.id})}`).join(''),
+  `@media (max-width: 760px){${captures
+    .filter((c) => c.narrowLight)
+    .map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-n)}`)
+    .join('')}}`,
+].join('\n');
+
+const scenes = [`.cine body{timeline-scope:${plan.scope}}`, plan.css, `@media (max-width: 760px){\n${plan.cssNarrow}\n}`].join('\n');
+---
+
+<style is:inline data-stage-media set:html={media} />
+<style is:inline data-stage-scenes set:html={scenes} />

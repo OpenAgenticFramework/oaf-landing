@@ -1,0 +1,391 @@
+---
+// A small flow diagram: HTML nodes, SVG edges drawn from source to target. It knows nothing
+// about OAF; nodes, groups and labels come from content. Edges always animate in the data-flow
+// direction; with reduced motion the dashes stop and arrowheads plus mid-edge chevrons stay.
+import type { DiagramData } from '../types';
+import { buildDiagram } from './diagram';
+import DiagramChildren from './DiagramChildren.astro';
+
+interface Props {
+  diagram: DiagramData;
+  /** Separator for a list of names (UI string), e.g. ', '. */
+  separator: string;
+}
+
+const { diagram, separator } = Astro.props;
+const { children, hasBeside } = buildDiagram(diagram.items);
+---
+
+<div class="dg">
+  <div class="dg-root" role="img" aria-label={diagram.label} data-has-beside={hasBeside ? '' : undefined}>
+    <DiagramChildren children={children} separator={separator} />
+  </div>
+  {diagram.note && <p class="dg-note">{diagram.note}</p>}
+</div>
+
+<style is:global>
+  .dg-root {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dg-node {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: var(--oaf-diagram-node-min-width);
+    padding: var(--oaf-space-3) var(--oaf-space-3);
+    border: 1px solid var(--oaf-diagram-node-border);
+    border-radius: var(--oaf-diagram-node-radius);
+    background: var(--oaf-diagram-node-bg);
+  }
+
+  .dg-key {
+    border-color: var(--oaf-diagram-node-key-border);
+    box-shadow: inset 0 0 0 1px var(--oaf-diagram-node-key-border);
+  }
+
+  .dg-title {
+    font-size: var(--oaf-text-nav);
+    font-weight: var(--oaf-font-weight-strong);
+    line-height: 1.3;
+  }
+
+  .dg-sub,
+  .dg-cycle {
+    color: var(--oaf-color-fg-muted);
+    font-size: var(--oaf-text-sm);
+    line-height: 1.35;
+  }
+
+  .dg-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 2.25rem var(--oaf-space-4) var(--oaf-space-4);
+    border: 1px dashed var(--oaf-diagram-group-border);
+    border-radius: calc(var(--oaf-diagram-node-radius) + var(--oaf-space-1-5));
+  }
+
+  .dg-group[data-dir='column'] {
+    flex-direction: column;
+  }
+
+  .dg-group[data-framed='false'] {
+    display: grid;
+    gap: var(--oaf-space-2);
+    padding: 0;
+    border: 0;
+  }
+
+  .dg-group-label {
+    position: absolute;
+    top: var(--oaf-space-2);
+    left: var(--oaf-space-3);
+    color: var(--oaf-color-fg-subtle);
+    font-size: var(--oaf-text-xs);
+    font-weight: var(--oaf-font-weight-strong);
+  }
+
+  /* Edges: the container's direction decides which of the two drawings shows. */
+  .dg-edge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: var(--oaf-diagram-edge-color);
+  }
+
+  .dg-edge svg {
+    overflow: visible;
+  }
+
+  .dg-h {
+    width: var(--oaf-diagram-edge-length);
+    height: 1rem;
+  }
+
+  .dg-v {
+    display: none;
+    width: 1rem;
+    height: var(--oaf-diagram-edge-length-v);
+  }
+
+  .dg-group[data-dir='column'] > .dg-edge .dg-h {
+    display: none;
+  }
+
+  .dg-group[data-dir='column'] > .dg-edge .dg-v {
+    display: block;
+  }
+
+  .dg-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--oaf-diagram-edge-width);
+    stroke-linecap: round;
+    stroke-dasharray: var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-gap);
+    animation: dg-flow var(--oaf-diagram-edge-flow-duration) linear infinite;
+  }
+
+  .dg-head {
+    fill: currentColor;
+  }
+
+  .dg-chev {
+    display: none;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Dashes travel from source to target: the offset runs from one dash period down to 0. */
+  @keyframes dg-flow {
+    from {
+      stroke-dashoffset: calc(var(--oaf-diagram-edge-dash) + var(--oaf-diagram-edge-gap));
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* Run boxes appear and fade (opacity only). */
+  .dg-runs {
+    display: flex;
+    gap: var(--oaf-space-1-5);
+    margin-top: var(--oaf-space-2);
+  }
+
+  .dg-runs i {
+    width: var(--oaf-diagram-run-size);
+    height: var(--oaf-diagram-run-size);
+    border: 1px solid var(--oaf-diagram-run-color);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--oaf-diagram-run-color) 22%, transparent);
+    animation: dg-run var(--oaf-motion-duration-loop) var(--oaf-motion-ease-out) infinite both;
+  }
+
+  .dg-runs i:nth-child(2) {
+    animation-delay: calc(var(--oaf-motion-duration-loop) / 3);
+  }
+
+  .dg-runs i:nth-child(3) {
+    animation-delay: calc(var(--oaf-motion-duration-loop) * 2 / 3);
+  }
+
+  @keyframes dg-run {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+
+    25%,
+    60% {
+      opacity: 1;
+    }
+  }
+
+  /* A label that cycles through names; screen readers get the full list. */
+  .dg-cycle-list {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .dg-cycle-anim {
+    display: grid;
+  }
+
+  .dg-cycle-anim span {
+    grid-area: 1 / 1;
+    opacity: 0;
+    animation: var(--dg-cycle-name) var(--oaf-motion-diagram-cycle) linear infinite both;
+  }
+
+  .dg-cycle-anim[data-n='2'] { --dg-cycle-name: dg-cycle-2; }
+  .dg-cycle-anim[data-n='3'] { --dg-cycle-name: dg-cycle-3; }
+  .dg-cycle-anim[data-n='4'] { --dg-cycle-name: dg-cycle-4; }
+  .dg-cycle-anim span:nth-child(2) { animation-delay: calc(var(--oaf-motion-diagram-cycle) / var(--dg-n)); }
+  .dg-cycle-anim span:nth-child(3) { animation-delay: calc(var(--oaf-motion-diagram-cycle) * 2 / var(--dg-n)); }
+  .dg-cycle-anim span:nth-child(4) { animation-delay: calc(var(--oaf-motion-diagram-cycle) * 3 / var(--dg-n)); }
+  .dg-cycle-anim[data-n='2'] span { --dg-n: 2; }
+  .dg-cycle-anim[data-n='3'] span { --dg-n: 3; }
+  .dg-cycle-anim[data-n='4'] span { --dg-n: 4; }
+
+  @keyframes dg-cycle-2 { 0% { opacity: 0; } 4%, 46% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes dg-cycle-3 { 0% { opacity: 0; } 3%, 30% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+  @keyframes dg-cycle-4 { 0% { opacity: 0; } 2%, 23% { opacity: 1; } 25%, 100% { opacity: 0; } }
+
+  .dg-note {
+    margin-top: var(--oaf-space-4);
+    color: var(--oaf-color-fg-subtle);
+    font-size: var(--oaf-text-sm);
+    text-align: center;
+  }
+
+  /* Narrow screens: the chain goes top to bottom. */
+  @media (max-width: 44.99rem) {
+    .dg-root,
+    .dg-group[data-dir='row'][data-narrow='stack'] {
+      flex-direction: column;
+    }
+
+    .dg-root > .dg-edge .dg-h,
+    .dg-group[data-dir='row'][data-narrow='stack'] > .dg-edge .dg-h {
+      display: none;
+    }
+
+    .dg-root > .dg-edge .dg-v,
+    .dg-group[data-dir='row'][data-narrow='stack'] > .dg-edge .dg-v {
+      display: block;
+    }
+
+    .dg-node {
+      width: min(100%, 16rem);
+      min-width: 0;
+      align-items: center;
+      text-align: center;
+    }
+
+    .dg-group {
+      width: 100%;
+    }
+
+    .dg-group[data-framed='false'] {
+      width: min(100%, 16rem);
+    }
+
+    .dg-group[data-framed='false'] > .dg-node {
+      width: 100%;
+    }
+
+    .dg-runs {
+      justify-content: center;
+    }
+
+    /* 'beside': the chain's target lines up with the main chain, the others sit beside it and
+       their edge (mirrored) points into it. */
+    .dg-group[data-narrow='beside'] {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      padding-inline: var(--oaf-space-3);
+    }
+
+    .dg-group[data-narrow='beside'] > .dg-group-label {
+      left: auto;
+      right: var(--oaf-space-3);
+    }
+
+    .dg-group[data-narrow='beside'] > .dg-node:last-of-type {
+      flex: none;
+      width: var(--oaf-diagram-node-narrow-width);
+    }
+
+    .dg-group[data-narrow='beside'] > .dg-node:not(:last-of-type) {
+      flex: 1 1 auto;
+      width: auto;
+    }
+
+    .dg-group[data-narrow='beside'] > .dg-edge .dg-v {
+      display: none;
+    }
+
+    .dg-group[data-narrow='beside'] > .dg-edge .dg-h {
+      display: block;
+      width: 2.75rem;
+      height: auto;
+      transform: scaleX(-1);
+    }
+
+    .dg-root[data-has-beside] {
+      align-items: flex-start;
+    }
+
+    .dg-root[data-has-beside] > .dg-node,
+    .dg-root[data-has-beside] > .dg-edge {
+      width: var(--oaf-diagram-node-narrow-width);
+      margin-left: calc(var(--oaf-space-3) + 1px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dg-line {
+      animation: none;
+      stroke-dasharray: none;
+    }
+
+    .dg-chev {
+      display: block;
+    }
+
+    .dg-chev-cut {
+      stroke: var(--surface-behind, var(--oaf-color-bg-page));
+      stroke-width: calc(var(--oaf-diagram-edge-width) * 3);
+    }
+
+    .dg-chev-ink {
+      stroke: currentColor;
+      stroke-width: var(--oaf-diagram-edge-width);
+    }
+
+    .dg-runs i {
+      animation: none;
+      opacity: 1;
+    }
+
+    .dg-cycle-anim {
+      display: none;
+    }
+
+    .dg-cycle-list {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+  }
+
+  /* The same with the ?motion=reduce switch (class rm on the root). */
+  .rm .dg-line {
+    animation: none;
+    stroke-dasharray: none;
+  }
+
+  .rm .dg-chev {
+    display: block;
+  }
+
+  .rm .dg-chev-cut {
+    stroke: var(--surface-behind, var(--oaf-color-bg-page));
+    stroke-width: calc(var(--oaf-diagram-edge-width) * 3);
+  }
+
+  .rm .dg-chev-ink {
+    stroke: currentColor;
+    stroke-width: var(--oaf-diagram-edge-width);
+  }
+
+  .rm .dg-runs i {
+    animation: none;
+    opacity: 1;
+  }
+
+  .rm .dg-cycle-anim {
+    display: none;
+  }
+
+  .rm .dg-cycle-list {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+</style>
