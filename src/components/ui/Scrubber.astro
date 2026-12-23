@@ -35,8 +35,13 @@ const { chapters, label } = Astro.props;
   const now = document.querySelector('[data-chapnow]');
   const io = new IntersectionObserver(
     (entries) => {
+      const mid = innerHeight / 2;
       for (const e of entries) {
-        if (!e.isIntersecting) continue;
+        // An entry can be older than the page: on a #hash load the first one is computed at the top,
+        // before the jump to the scene. Only a scene that holds the middle line now is marked; the
+        // scene that does gets an entry of its own.
+        const r = e.target.getBoundingClientRect();
+        if (!e.isIntersecting || r.top > mid || r.bottom <= mid) continue;
         for (const a of links) {
           if (a.dataset.chap !== e.target.id) a.removeAttribute('aria-current');
           else {
@@ -49,6 +54,14 @@ const { chapters, label } = Astro.props;
     { rootMargin: '-50% 0px -50% 0px' },
   );
   for (const s of document.querySelectorAll('.scene')) io.observe(s);
+  // Back and Forward restore their scroll position at once (base.css): a smooth restore still under
+  // way swallowed the next step, and Forward during it left the page on the old scene. The next
+  // press or key gives links their smooth scroll back. Browsers without the Navigation API keep
+  // the smooth restore.
+  window.navigation?.addEventListener('navigate', (e) => {
+    if (e.navigationType === 'traverse') root.dataset.jump = '';
+  });
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => delete root.dataset.jump, true);
   const menu = document.querySelector<HTMLDetailsElement>('.chapmenu');
   menu?.addEventListener('click', (e) => {
     if ((e.target as Element).closest('a')) menu.open = false;

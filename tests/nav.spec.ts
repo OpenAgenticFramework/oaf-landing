@@ -27,8 +27,23 @@ const sceneInView = (page: Page) =>
 const current = (page: Page, where: '.scrub' | '.chapmenu') =>
   page.$$eval(`${where} a[aria-current]`, (as) => as.map((a) => `${(a as HTMLElement).dataset.chap}:${a.getAttribute('aria-current')}`));
 
+/** True once scrollY holds still across two animation frames (a smooth scroll has ended). */
+const scrollStill = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<boolean>((res) => {
+        const y = scrollY;
+        requestAnimationFrame(() => requestAnimationFrame(() => res(scrollY === y)));
+      }),
+  );
+
+/** The scene holds the middle line, the scroll has come to rest there, and its chapter is marked.
+    The scene is checked before the rest, because a smooth scroll can wait a frame or two before
+    it starts moving. */
 async function expectActive(page: Page, id: string) {
   await expect.poll(() => sceneInView(page), { message: `scene ${id} on screen` }).toBe(id);
+  await expect.poll(() => scrollStill(page), { message: `scroll at rest on ${id}` }).toBe(true);
+  expect(await sceneInView(page), `scene ${id} on screen at rest`).toBe(id);
   await expect.poll(() => current(page, '.scrub')).toEqual([`${id}:location`]);
   expect(await current(page, '.chapmenu')).toEqual([`${id}:location`]);
 }
@@ -69,6 +84,68 @@ for (const [path, query] of Object.entries(paths)) {
     await expectActive(page, 'describe');
     await page.goForward();
     await expectActive(page, 'trace');
+  });
+
+  // The pointer stays on the clicked link, which turns smooth scrolling on. Back and Forward must
+  // still jump at once: a smooth Back scroll still under way could swallow the next step (the
+  // address said #trace, the page stayed on describe). Forward goes out on the first frame where
+  // describe holds the middle line.
+  test(`${path}: back jumps at once with the pointer on a link; forward right after lands the later scene`, async ({ page }) => {
+    await page.setViewportSize(desktop);
+    await page.goto(`./${query}`);
+    await page.locator('.scrub a[data-chap="describe"]').click();
+    await expectActive(page, 'describe');
+    await page.locator('.scrub a[data-chap="trace"]').click();
+    await expectActive(page, 'trace');
+    expect(await page.evaluate(() => document.documentElement.matches(':has(a:hover)')), 'pointer on a link').toBe(true);
+    // Scroll steps the page takes from here until describe holds the middle line.
+    const steps = page.evaluate(
+      () =>
+        new Promise<number>((res) => {
+          let n = 0;
+          let y = scrollY;
+          const f = () => {
+            if (scrollY !== y) [n, y] = [n + 1, scrollY];
+            const r = document.getElementById('describe')!.getBoundingClientRect();
+            if (r.top <= innerHeight / 2 && r.bottom > innerHeight / 2) res(n);
+            else requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        }),
+    );
+    await page.goBack();
+    expect(await steps, 'scroll steps from trace back to describe').toBeLessThanOrEqual(1);
+    await page.goForward();
+    await expectActive(page, 'trace');
+    expect(new URL(page.url()).hash).toBe('#trace');
+  });
+
+  test(`${path}: after back, a chapter link still scrolls smoothly`, async ({ page }) => {
+    await page.setViewportSize(desktop);
+    await page.goto(`./${query}`);
+    await page.locator('.scrub a[data-chap="trace"]').click();
+    await expectActive(page, 'trace');
+    await page.goBack();
+    await expectActive(page, 'top');
+    // Frames in which the page moved, from the click until it rests on local.
+    const moving = page.evaluate(
+      () =>
+        new Promise<number>((res) => {
+          let n = 0;
+          let y = scrollY;
+          let still = 0;
+          const f = () => {
+            if (scrollY !== y) [n, y, still] = [n + 1, scrollY, 0];
+            else still++;
+            if (still > 30 && n > 0) res(n);
+            else requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        }),
+    );
+    await page.locator('.scrub a[data-chap="local"]').click();
+    expect(await moving, 'frames with movement').toBeGreaterThan(5);
+    await expectActive(page, 'local');
   });
 
   test(`${path}: scrolling down and up marks the scene on screen`, async ({ page }) => {
