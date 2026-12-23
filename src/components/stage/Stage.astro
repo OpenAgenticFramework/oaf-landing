@@ -62,33 +62,36 @@ const hasLoop = plan.shots.some((s) => s.loop);
     ))
   }
   <RigNest rigs={plan.rigs}>
-    <div class="sbar"><i></i><i></i><i></i><span>{screenUrl}</span></div>
-    <div class="screen">
-      {
-        plan.shots.map((s) => (
-          <div class:list={['shot', s.cls, `i-${s.capture}`, s.narrowCapture && 'pm']}>
-            {s.loop && (
-              <video class="loop" data-scene={s.scene} data-light={media(s.loop.light)} data-dark={media(s.loop.dark)} muted loop playsinline preload="none" />
-            )}
-            {s.rings.map((r) => (
-              <>
-                {r.wide && (
-                  <span class:list={['ring', r.cls, r.dim && 'spot', r.wide.below && 'tab-below', 'only-wide']} style={r.wide.style}>
-                    <b>{r.label}</b>
-                  </span>
-                )}
-                {r.narrow && (
-                  <span class:list={['ring', r.cls, r.dim && 'spot', r.narrow.below && 'tab-below', 'only-narrow']} style={r.narrow.style}>
-                    <b>{r.label}</b>
-                  </span>
-                )}
-              </>
-            ))}
-            {s.flow && <FlowSvg flow={s.flow} />}
-            {s.videoTag && <span class="vtag">{s.videoTag}</span>}
-          </div>
-        ))
-      }
+    <div class="device">
+      <div class="sbar"><i></i><i></i><i></i><span>{screenUrl}</span></div>
+      <div class="frame"></div>
+      <div class="screen">
+        {
+          plan.shots.map((s) => (
+            <div class:list={['shot', s.cls, `i-${s.capture}`, s.narrowCapture && 'pm']}>
+              {s.loop && (
+                <video class="loop" data-scene={s.scene} data-light={media(s.loop.light)} data-dark={media(s.loop.dark)} muted loop playsinline preload="none" />
+              )}
+              {s.rings.map((r) => (
+                <>
+                  {r.wide && (
+                    <span class:list={['ring', r.cls, r.dim && 'spot', r.wide.below && 'tab-below', 'only-wide']} style={r.wide.style}>
+                      <b>{r.label}</b>
+                    </span>
+                  )}
+                  {r.narrow && (
+                    <span class:list={['ring', r.cls, r.dim && 'spot', r.narrow.below && 'tab-below', 'only-narrow']} style={r.narrow.style}>
+                      <b>{r.label}</b>
+                    </span>
+                  )}
+                </>
+              ))}
+              {s.flow && <FlowSvg flow={s.flow} />}
+              {s.videoTag && <span class="vtag">{s.videoTag}</span>}
+            </div>
+          ))
+        }
+      </div>
     </div>
   </RigNest>
 </div>

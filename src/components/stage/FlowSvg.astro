@@ -2,6 +2,10 @@
 // Data-flow edges drawn over a capture, in data-flow order. With class names (cinematic path)
 // each edge and step dim is timed by the generated keyframes; without, they are simply shown.
 // The arrowhead marker (#ah) is defined once in layouts/Base.astro.
+// Dashes travel without repainting: each edge carries the same dashed stroke at a few dash offsets
+// (one phase each, a step forward along the edge), and only their opacity is animated, which the
+// compositor runs alone. Animating stroke-dashoffset instead repaints the edge and the layer it
+// sits on (the stage screen, with its frame) on every frame, even at rest.
 import type { FlowView } from '../../scene/stage';
 
 interface Props {
@@ -9,6 +13,9 @@ interface Props {
 }
 
 const { flow } = Astro.props;
+// Dash period of .ov-flow (stroke-dasharray 9 7 in stage.css) split into four steps, in the order
+// they are shown: the offset falls, so the dashes move from source to target.
+const phases = [16, 12, 8, 4];
 ---
 
 {
@@ -25,7 +32,10 @@ const { flow } = Astro.props;
       {layer.edges.map((e) => (
         <g class={e.cls || undefined}>
           <path class="ov-under" d={e.d} />
-          <path class="ov-flow" d={e.d} marker-end="url(#ah)" />
+          {phases.map((o) => (
+            <path class="ov-flow" d={e.d} stroke-dashoffset={o} />
+          ))}
+          <path class="ov-head" d={e.d} marker-end="url(#ah)" />
         </g>
       ))}
     </svg>

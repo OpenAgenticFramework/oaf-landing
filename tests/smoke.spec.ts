@@ -127,17 +127,24 @@ async function checkScenes(page: Page, path: Path) {
     await expect(page.locator(`#${id} .cap :is(h1, h2)`)).toBeVisible();
   }
 
-  // Diagrams and flow overlays always show the data-flow direction.
-  const dashes = await style('.ov-flow', 'animation-name');
+  // Diagrams and flow overlays always show the data-flow direction. In the cinematic path the
+  // stage draws them and the hidden stills keep still; elsewhere the stills draw them.
+  const shown = path === 'cinematic' ? '.stage' : '.still';
+  const dashes = await style(`${shown} .ov-flow`, 'animation-name');
   const edge = await style('.dg-line', 'animation-name');
-  expect(await page.locator('.ov-flow[marker-end]').count(), 'flow edges keep arrowheads').toBeGreaterThan(0);
+  expect(await page.locator(`${shown} .ov-head[marker-end]`).count(), 'flow edges keep arrowheads').toBeGreaterThan(0);
   if (path === 'reduced') {
     expect(dashes).toBe('none');
     expect(edge).toBe('none');
     expect(await style('.dg-chev-ink', 'display'), 'mid-edge chevrons in reduced motion').not.toBe('none');
-  } else {
+  } else if (path === 'fallback') {
     expect(dashes).toBe('ov-dash');
     expect(edge).toBe('dg-flow');
+  } else {
+    expect(dashes).toBe('ov-dash');
+    expect(edge, 'hidden stills keep still').toBe('none');
+    const stageEdge = await page.$eval('.stage .eg u', (el) => getComputedStyle(el, '::before').animationName);
+    expect(stageEdge, 'stage diagram dashes run').toMatch(/^sd-f[rud]$/);
   }
 
   if (path === 'cinematic') {

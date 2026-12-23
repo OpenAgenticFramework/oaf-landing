@@ -31,7 +31,7 @@ Astro telemetry is turned off in every script (`ASTRO_TELEMETRY_DISABLED=1`).
 
 ```sh
 pnpm checks     # astro check, boundaries, copy rules, build, internal links
-pnpm smoke      # Playwright: smoke and install block, against dist/ (build first)
+pnpm smoke      # Playwright: smoke, repaint at rest, install block, against dist/ (build first)
 ```
 
 | Check | Catches |
@@ -42,6 +42,7 @@ pnpm smoke      # Playwright: smoke and install block, against dist/ (build firs
 | `scripts/check-copy.mjs` | em-dashes and emojis anywhere; services, sales and marketing words in `src/content` |
 | `scripts/check-links.mjs` | internal links, assets, fonts and `#anchors` in `dist/` that are missing or outside the base path (external links are listed, not fetched) |
 | `tests/smoke.spec.ts` | each page x light/dark x three paths (cinematic, fallback, reduced motion); console errors; requests to other origins; own JS under 2.5 KB; the other theme's captures not downloaded; no "Step N"; captions readable at each scene; diagram dashes run in cinematic and fallback and stop in reduced motion; phone chapter name and menu; theme button; chapter scrubber |
+| `tests/repaint.spec.ts` | cinematic path at 1280 and 390 px x light/dark: after a scroll stops, no compositor layer repaints for a second (at the opening frame, a stage diagram and a capture with flow edges); stage loops must run on transform and opacity only |
 | `tests/install.spec.ts` | the install block in light/dark x 360, 390, 1024, 1280, 1920 px x cinematic/reduced: Copy never covers a command line, no sideways scroll, the focus ring of Copy is not clipped, the clone URL wraps only after a `/`; Copy puts the commands on the clipboard, one per line |
 | `tests/nav.spec.ts` | chapter links (header and phone menu): each href is its scene's `#anchor` under the base path; click, scroll both ways, back/forward and load with each `#hash` mark the scene on screen (cinematic, fallback, reduced motion), and a hash load does not play the chapters before it; the active link is the marker with text at 4.5:1 or more in light and dark; no link borders; the focus ring shows and is not clipped |
 
