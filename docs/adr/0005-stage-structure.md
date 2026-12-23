@@ -90,3 +90,23 @@ User decisions on the open questions:
   base (`/oaf-landing/`, `LANDING_BASE` overrides it); every link, asset, font and loop path goes
   through it, and `check-links` fails on a path outside the base.
 
+
+## Update, 2026-12-23: no repaint at rest
+
+Report from the live site: the edge of the screen frame in the first scene blinked and sometimes
+disappeared; some arrows flickered while scrolling. Measured in Chromium: at rest, 180 to 790
+paint events per second and the screen layer (which also painted the frame edge and shadow)
+repainted on every frame. Cause: two infinite loops animated paint properties, not transform or
+opacity, and kept running while hidden: `stroke-dashoffset` on the flow overlay dashes (inside the
+screen) and `background-position` on the stage diagram edges.
+
+- **Stage loops run on transform and opacity only.** Flow overlay dashes are four dashed strokes
+  per edge, one step apart; only their opacity changes, in order, so the dashes move from source
+  to target (`FlowSvg.astro`). Stage diagram edges move a dash strip by `transform` inside the edge.
+  The arrowhead sits on a separate stroke and never blinks.
+- **The frame is its own element.** Edge, shadow and screen colour live on `.frame`, a sibling of
+  `.screen` (which only clips the shots), inside one flat `.device` wrapper, so nothing that moves
+  can invalidate the frame.
+- **Hidden stills keep still.** In the cinematic path the stills are for screen readers only;
+  their loops are stopped.
+- `tests/repaint.spec.ts` fails when any compositor layer repaints for a second at rest.
