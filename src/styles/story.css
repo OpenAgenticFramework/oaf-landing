@@ -53,12 +53,19 @@
   min-width: 0;
 }
 
+.scrub li + li {
+  margin-left: 2px;
+}
+
+/* Chapter links: no borders; hover is a quiet fill and an underline, the active chapter is the
+   marker with ink text. The focus ring (base.css) is an outline outside the box, never clipped. */
 .scrub a {
   display: block;
-  padding: var(--oaf-space-1-5) var(--oaf-space-2) var(--oaf-space-3);
+  margin-bottom: var(--oaf-space-2);
+  padding: var(--oaf-space-1-5) var(--oaf-space-2);
   overflow: hidden;
-  border-left: 2px solid var(--oaf-color-border-strong);
-  color: var(--oaf-color-fg-subtle);
+  border-radius: var(--oaf-nav-link-radius);
+  color: var(--oaf-nav-link-fg);
   font-size: var(--oaf-text-micro);
   line-height: 1.2;
   text-decoration: none;
@@ -67,12 +74,14 @@
 }
 
 .scrub a:hover {
-  color: var(--oaf-color-fg);
+  background: var(--oaf-nav-hover-bg);
+  color: var(--oaf-nav-hover-fg);
+  text-decoration: underline;
 }
 
 .scrub a[aria-current] {
-  border-left-color: var(--oaf-color-accent);
-  color: var(--oaf-color-fg);
+  background: var(--oaf-nav-active-bg);
+  color: var(--oaf-nav-active-fg);
   font-weight: var(--oaf-font-weight-strong);
 }
 
@@ -491,12 +500,20 @@ main {
   .chapmenu a {
     display: block;
     padding: 0.625rem var(--oaf-space-3);
+    border-radius: var(--oaf-nav-link-radius);
     color: var(--oaf-color-fg);
     text-decoration: none;
   }
 
+  .chapmenu a:hover {
+    background: var(--oaf-nav-hover-bg);
+    color: var(--oaf-nav-hover-fg);
+    text-decoration: underline;
+  }
+
   .chapmenu a[aria-current] {
-    color: var(--oaf-color-accent);
+    background: var(--oaf-nav-active-bg);
+    color: var(--oaf-nav-active-fg);
     font-weight: var(--oaf-font-weight-strong);
   }
 

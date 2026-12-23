@@ -4,7 +4,7 @@
  *   2. semantic   --oaf-color-*, --oaf-font-*, --oaf-text-*, --oaf-space-*, --oaf-radius-*,
  *                 --oaf-motion-*, --oaf-shadow-*, --oaf-layout-*
  *   3. component  --oaf-frame-*, --oaf-diagram-*, --oaf-button-*, --oaf-code-*, --oaf-scene-*,
- *                 --oaf-stage-*
+ *                 --oaf-stage-*, --oaf-nav-*
  * Components and the other style files read layers 2 and 3 only (scripts/check-boundaries.mjs).
  *
  * Theme: light on :root, dark on [data-theme='dark']; with no stored choice the system decides
@@ -91,6 +91,8 @@
   --oaf-color-accent-hover: light-dark(var(--oaf-ref-green-800), var(--oaf-ref-green-200));
   --oaf-color-focus: light-dark(var(--oaf-ref-green-700), var(--oaf-ref-green-300));
   --oaf-color-marker: light-dark(var(--oaf-ref-yellow-400), var(--oaf-ref-yellow-500));
+  /* Text on the marker: ink in both themes (10.8:1 on yellow-400, 9.8:1 on yellow-500). */
+  --oaf-color-fg-on-marker: var(--oaf-ref-ink-900);
   --oaf-color-code-bg: light-dark(var(--oaf-ref-ink-900), var(--oaf-ref-night-900));
   --oaf-color-code-fg: light-dark(var(--oaf-ref-paper-50), var(--oaf-ref-night-50));
   --oaf-color-selection-bg: light-dark(var(--oaf-ref-yellow-400), var(--oaf-ref-green-800));
@@ -241,6 +243,14 @@
   --oaf-scene-dim-color: var(--oaf-color-scrim);
   --oaf-scene-plate-bg: var(--oaf-color-bg-surface);
   --oaf-scene-plate-shadow: var(--oaf-shadow-raised);
+
+  /* nav: chapter links in the header and the phone Chapters menu. Active = the marker. */
+  --oaf-nav-link-fg: var(--oaf-color-fg-subtle);
+  --oaf-nav-link-radius: var(--oaf-radius-sm);
+  --oaf-nav-hover-bg: var(--oaf-color-bg-subtle);
+  --oaf-nav-hover-fg: var(--oaf-color-fg);
+  --oaf-nav-active-bg: var(--oaf-color-marker);
+  --oaf-nav-active-fg: var(--oaf-color-fg-on-marker);
 
   /* stage: the one persistent screen */
   --oaf-stage-edge: 8px;
