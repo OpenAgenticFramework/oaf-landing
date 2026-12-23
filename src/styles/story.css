@@ -225,6 +225,12 @@ main {
   clip-path: inset(50%);
 }
 
+/* Hidden there, so their loops (diagram dashes, run boxes) stop instead of repainting unseen. */
+.cine .still *,
+.cine .still *::before {
+  animation: none;
+}
+
 .sframe {
   position: absolute;
   inset: var(--oaf-layout-header) 0 0 0;

@@ -29,14 +29,32 @@
   transform-origin: 50% 50%;
 }
 
+/* The device: bar, frame and screen in one flat plane, so the rigs' 3D context holds one leaf and
+   never has to sort coplanar siblings. */
+.device {
+  position: absolute;
+  inset: 0;
+}
+
+/* The frame (edge, shadow, screen colour) is its own element, outside the screen: nothing inside it
+   moves, so it is painted once. When the screen carried the edge and shadow itself, a running loop
+   inside it (the flow dashes) invalidated that layer and the edge was repainted and re-rasterised
+   on every frame, which showed as a blinking edge. */
+.frame,
 .screen {
   position: absolute;
   inset: 0;
-  overflow: hidden;
   border-radius: var(--oaf-stage-radius);
+}
+
+.frame {
   background: var(--oaf-color-bg-subtle);
   outline: var(--oaf-stage-edge) solid var(--oaf-stage-edge-color);
   box-shadow: var(--oaf-stage-shadow);
+}
+
+.screen {
+  overflow: hidden;
 }
 
 .sbar {
@@ -139,7 +157,9 @@
   transform-origin: 100% 0;
 }
 
-/* Data-flow edges over product captures: dashes travel source to target; arrowheads stay. */
+/* Data-flow edges over product captures: dashes travel source to target; arrowheads stay. Each edge
+   has four dashed strokes, one step apart along the edge (FlowSvg.astro); one shows at a time, in
+   order. Only opacity changes, so the compositor runs it without repainting. */
 .ov {
   position: absolute;
   inset: 0;
@@ -161,20 +181,46 @@
   stroke: var(--oaf-scene-ring-color);
   stroke-width: 4;
   stroke-dasharray: 9 7;
-  animation: ov-dash var(--oaf-diagram-edge-flow-duration) linear infinite;
+  opacity: 0;
+  animation: ov-dash var(--oaf-diagram-edge-flow-duration) step-end infinite;
+}
+
+.ov-flow:nth-child(2) {
+  opacity: 1;
+}
+
+.ov-flow:nth-child(3) {
+  animation-delay: calc(var(--oaf-diagram-edge-flow-duration) * -3 / 4);
+}
+
+.ov-flow:nth-child(4) {
+  animation-delay: calc(var(--oaf-diagram-edge-flow-duration) * -2 / 4);
+}
+
+.ov-flow:nth-child(5) {
+  animation-delay: calc(var(--oaf-diagram-edge-flow-duration) * -1 / 4);
+}
+
+/* Carries the arrowhead only; the stroke width sizes the marker. */
+.ov-head {
+  fill: none;
+  stroke: none;
+  stroke-width: 4;
 }
 
 .ah {
   fill: var(--oaf-scene-ring-color);
 }
 
+/* One phase on screen for a quarter of the cycle. */
 @keyframes ov-dash {
-  from {
-    stroke-dashoffset: 16;
+  0% {
+    opacity: 1;
   }
 
-  to {
-    stroke-dashoffset: 0;
+  25%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -330,7 +376,9 @@
 }
 
 /* Edges: dashes move in the data-flow direction (data-d wide, data-m narrow), arrowhead at the
-   target. */
+   target. The dashes are a strip one dash period longer than the edge, clipped by the edge and
+   moved by transform, which the compositor runs alone (animating background-position repainted
+   every edge on every frame, also while hidden). */
 .sd .eg {
   color: var(--oaf-diagram-edge-color);
 }
@@ -338,6 +386,15 @@
 .sd .eg u {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+
+.sd .eg u::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(var(--dash-angle, 90deg), currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
+  animation: var(--dash-run, none) var(--oaf-diagram-edge-flow-duration) linear infinite;
 }
 
 .sd .eg::after {
@@ -352,9 +409,11 @@
   background: var(--oaf-diagram-edge-color);
 }
 
-.sd .eg[data-d='r'] u {
-  background: repeating-linear-gradient(90deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
-  animation: sd-fr var(--oaf-diagram-edge-flow-duration) linear infinite;
+.sd .eg[data-d='r'] u::before {
+  --dash-angle: 90deg;
+  --dash-run: sd-fr;
+
+  inset: 0 0 0 calc(-1 * var(--oaf-diagram-edge-dash-period));
 }
 
 .sd .eg[data-d='r']::after {
@@ -364,9 +423,11 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-.sd .eg[data-d='u'] u {
-  background: repeating-linear-gradient(0deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
-  animation: sd-fu var(--oaf-diagram-edge-flow-duration) linear infinite;
+.sd .eg[data-d='u'] u::before {
+  --dash-angle: 0deg;
+  --dash-run: sd-fu;
+
+  inset: 0 0 calc(-1 * var(--oaf-diagram-edge-dash-period)) 0;
 }
 
 .sd .eg[data-d='u']::after {
@@ -376,9 +437,11 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-.sd .eg[data-d='d'] u {
-  background: repeating-linear-gradient(180deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
-  animation: sd-fd var(--oaf-diagram-edge-flow-duration) linear infinite;
+.sd .eg[data-d='d'] u::before {
+  --dash-angle: 180deg;
+  --dash-run: sd-fd;
+
+  inset: calc(-1 * var(--oaf-diagram-edge-dash-period)) 0 0 0;
 }
 
 .sd .eg[data-d='d']::after {
@@ -390,31 +453,31 @@
 
 @keyframes sd-fr {
   from {
-    background-position: 0 0;
+    transform: translateX(0);
   }
 
   to {
-    background-position: var(--oaf-diagram-edge-dash-period) 0;
+    transform: translateX(var(--oaf-diagram-edge-dash-period));
   }
 }
 
 @keyframes sd-fu {
   from {
-    background-position: 0 var(--oaf-diagram-edge-dash-period);
+    transform: translateY(0);
   }
 
   to {
-    background-position: 0 0;
+    transform: translateY(calc(-1 * var(--oaf-diagram-edge-dash-period)));
   }
 }
 
 @keyframes sd-fd {
   from {
-    background-position: 0 0;
+    transform: translateY(0);
   }
 
   to {
-    background-position: 0 var(--oaf-diagram-edge-dash-period);
+    transform: translateY(var(--oaf-diagram-edge-dash-period));
   }
 }
 
@@ -480,9 +543,11 @@
   }
 
   /* Phone direction of each edge (data-m) replaces the wide one. */
-  .sd .eg[data-m='r'] u {
-    background: repeating-linear-gradient(90deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
-    animation: sd-fr var(--oaf-diagram-edge-flow-duration) linear infinite;
+  .sd .eg[data-m='r'] u::before {
+    --dash-angle: 90deg;
+    --dash-run: sd-fr;
+
+    inset: 0 0 0 calc(-1 * var(--oaf-diagram-edge-dash-period));
   }
 
   .sd .eg[data-m='r']::after {
@@ -494,9 +559,11 @@
     clip-path: polygon(0 0, 100% 50%, 0 100%);
   }
 
-  .sd .eg[data-m='d'] u {
-    background: repeating-linear-gradient(180deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
-    animation: sd-fd var(--oaf-diagram-edge-flow-duration) linear infinite;
+  .sd .eg[data-m='d'] u::before {
+    --dash-angle: 180deg;
+    --dash-run: sd-fd;
+
+    inset: calc(-1 * var(--oaf-diagram-edge-dash-period)) 0 0 0;
   }
 
   .sd .eg[data-m='d']::after {
@@ -508,9 +575,11 @@
     clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
 
-  .sd .eg[data-m='u'] u {
-    background: repeating-linear-gradient(0deg, currentColor 0 var(--oaf-diagram-edge-dash), transparent var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-dash-period));
-    animation: sd-fu var(--oaf-diagram-edge-flow-duration) linear infinite;
+  .sd .eg[data-m='u'] u::before {
+    --dash-angle: 0deg;
+    --dash-run: sd-fu;
+
+    inset: 0 0 calc(-1 * var(--oaf-diagram-edge-dash-period)) 0;
   }
 
   .sd .eg[data-m='u']::after {
@@ -523,9 +592,10 @@
   }
 }
 
-/* Reduced motion never shows the stage; these keep loops still if it ever does. */
+/* Reduced motion never shows the stage; these keep loops still if it ever does (flow overlays also
+   show in the reduced-motion stills: the first phase stays, with its arrowhead). */
 .rm .ov-flow,
-.rm .sd .eg u,
+.rm .sd .eg u::before,
 .rm .sd .runs i,
 .rm .sd .cyc i {
   animation: none;
@@ -533,7 +603,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ov-flow,
-  .sd .eg u,
+  .sd .eg u::before,
   .sd .runs i,
   .sd .cyc i {
     animation: none;
