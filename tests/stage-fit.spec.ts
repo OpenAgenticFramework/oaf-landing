@@ -1,13 +1,14 @@
 // How the stage fits the screen (cinematic path):
 // - Camera zooms keep captures sharp: a zoomed shot shows at least 0.88 source px per device px
 //   where the source allows it at zoom 1 (2560x1440, and tablets and landscape phones at DPR 2.6),
-//   and at least 0.7 on dense laptops (1440x900 at DPR 2), where the zoom keeps a floor.
+//   and at least 0.75 on dense laptops (1440x900 at DPR 2), where the zoom keeps a floor of 1.3.
 // - On screens taller than 16:10 (portrait tablets) the screen frame has the captures' shape;
 //   desktop and phone frames still fill the viewport.
 // - On short wide screens (landscape phones) the stage diagrams sit between the header and the
 //   caption plate, and node text fits its box.
 // - At Install, after a long scroll from Yours, nothing repaints at rest, even when the page reads
 //   layout right after the scroll stops (any script, or a pointer move, does that).
+// - In the hero pose the tilted screen stays inside the viewport at every desktop width.
 import { test, expect, type Page } from '@playwright/test';
 
 /** Smallest source px per device px of the shots of a scene, over its scroll. */
@@ -47,9 +48,9 @@ async function sharpness(page: Page, scene: string) {
 // floor: the smallest zoom cap on that screen (src/scene/presets.ts, sharpness.dense).
 const sharp = [
   { width: 2560, height: 1440, dpr: 1, min: 0.88, floor: 1 },
-  { width: 768, height: 1024, dpr: 2.6, min: 0.88, floor: 1.4 },
-  { width: 844, height: 390, dpr: 2.6, min: 0.88, floor: 1.4 },
-  { width: 1440, height: 900, dpr: 2, min: 0.7, floor: 1.4 },
+  { width: 768, height: 1024, dpr: 2.6, min: 0.88, floor: 1.3 },
+  { width: 844, height: 390, dpr: 2.6, min: 0.88, floor: 1.3 },
+  { width: 1440, height: 900, dpr: 2, min: 0.75, floor: 1.3 },
 ];
 
 for (const s of sharp) {
@@ -94,6 +95,32 @@ test.describe('screen frame shape', () => {
       });
       if (size.tall) expect(Math.abs(f.h - f.w * 0.625), `frame ${f.w}x${f.h}`).toBeLessThanOrEqual(1);
       else expect(f, 'frame').toEqual({ w: size.width, h: size.height });
+    });
+  }
+});
+
+test.describe('hero pose inside the viewport', () => {
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+    { width: 3840, height: 2160 },
+  ]) {
+    test(`${size.width}x${size.height}: the tilted screen keeps a margin to both edges`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+      await page.goto('./', { waitUntil: 'networkidle' });
+      expect(await page.evaluate(() => document.documentElement.classList.contains('cine')), 'cinematic path').toBe(true);
+      // The frame at rest in the hero pose (top of the page), after the perspective: the shadow is
+      // outside this box and may run past the edge.
+      const f = await page.evaluate(async () => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const b = document.querySelector('.frame')!.getBoundingClientRect();
+        return { left: b.left, right: innerWidth - b.right };
+      });
+      expect(f.right, 'margin to the right edge (px)').toBeGreaterThanOrEqual(8);
+      expect(f.left, 'margin to the left edge (px)').toBeGreaterThanOrEqual(8);
     });
   }
 });

@@ -258,7 +258,9 @@
   --oaf-stage-edge-color: var(--oaf-color-fg);
   --oaf-stage-radius: 10px;
   --oaf-stage-shadow: var(--oaf-shadow-deep);
-  --oaf-stage-perspective: 1700px;
+  /* 1700 px up to 1440 px wide (118.05vw = 1700 px there), then grows with the viewport, so the
+     tilted poses keep the same shape on wider screens instead of running past the right edge */
+  --oaf-stage-perspective: max(1700px, 118.05vw);
   --oaf-stage-bar-height: 52px;
   --oaf-stage-backdrop: radial-gradient(120% 90% at 70% 30%, var(--oaf-color-bg-subtle), var(--oaf-color-bg-page) 70%);
   --oaf-stage-flow-halo: var(--oaf-color-bg-surface);

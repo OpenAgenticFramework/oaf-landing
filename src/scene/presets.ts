@@ -67,13 +67,14 @@ export const cameraModes = {
  *   target   source px per device px to keep (1 = never upscaled)
  *   dense    smallest cap on screens of `dpr` or more: there the strict cap leaves almost no push-in
  *            (about 1.09 at 1440 x 900, DPR 2), while the zoomed capture still has at least one source
- *            px per CSS px (2 at 1440 px wide), as sharp as on a DPR 1 screen
+ *            px per CSS px (2 at 1440 px wide), as sharp as on a DPR 1 screen. 1.3 was picked from
+ *            1.25 to 1.5 (docs/adr/0005): 0.77 source px per device px at 1440 x 900, DPR 2
  *   dpr      resolution steps (dppx)
  *   widths   viewport width steps (CSS px): from, to and growth per step
  */
 export const sharpness = {
   target: 0.95,
-  dense: { dpr: 2, zoom: 1.4 },
+  dense: { dpr: 2, zoom: 1.3 },
   dpr: [1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.6, 2.75, 3, 3.5, 4],
   widths: { from: 320, to: 3840, step: 1.05 },
 };

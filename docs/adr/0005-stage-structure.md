@@ -122,9 +122,9 @@ Findings from the test lead's report (F8, F9, F10, F12):
   zoom is `min(zoom, --cap)`, where `--cap` is the capture file's width over the screen's width and
   resolution (stepped media queries) at 0.95 source px per device px. The framing formula is the
   same, written in CSS so it follows the cap; each shot is laid out at its capped largest zoom.
-  Screens of DPR 2 or more keep a smallest cap of 1.4: the strict cap left almost no push-in at
-  1440 x 900 (about 1.09), while a 1.4 zoom there still has 1.4 source px per CSS px. Measured: 0.92 to
-  0.93 source px per device px at 2560 x 1440, 0.91 to 0.92 at DPR 2.6 (768 x 1024, 844 x 390), 0.71
+  Screens of DPR 2 or more keep a smallest cap of 1.3: the strict cap left almost no push-in at
+  1440 x 900 (about 1.09), while a 1.3 zoom there still has 1.5 source px per CSS px. Measured: 0.92 to
+  0.93 source px per device px at 2560 x 1440, 0.91 to 0.92 at DPR 2.6 (768 x 1024, 844 x 390), 0.77
   at 1440 x 900 DPR 2 (0.56 to 0.80 before). Same files downloaded; the page grows about 32 KB of
   inline CSS (1.5 KB gzip). Constants in `src/scene/presets.ts` (`sharpness`).
 - **Screen shape on tall screens.** On screens taller than 16:10 and wider than phones (portrait
@@ -141,6 +141,13 @@ Findings from the test lead's report (F8, F9, F10, F12):
   long scroll (up to about 2 s after it stops; any script or pointer move) re-recorded the device
   layer once at rest at Install, in about one run in five. Moved, 0 in 20. Why the move removes it
   is inferred, not traced to the line in Chromium.
-- `tests/stage-fit.spec.ts` covers the four.
-- Open: the hero pose runs past the right edge on screens wider than 1440 px (1920: 35 px, 2560:
-  153 px): the perspective is a fixed 1700 px while the pose moves in viewport units.
+- **Perspective on wide screens.** The perspective is 1700 px up to 1440 px wide and 118.05vw above
+  (`--oaf-stage-perspective`), so the tilted poses keep their shape on wider screens. With a fixed
+  1700 px the hero pose ran past the right edge from between 1512 and 1680 px wide (1920: 35 px,
+  2560: 153 px, 3840: 641 px); now it keeps 13 to 37 px of margin up to 3840 px. Screens up to
+  1440 px are unchanged.
+- **Zoom floor on dense screens: 1.3.** Compared at 1280 x 800, 1440 x 900 and 1512 x 982 at DPR 2
+  (describe and change): 1.25, 1.3, 1.4 and 1.5 give 0.80, 0.77, 0.71 and 0.67 source px per device
+  px at 1440 x 900. 1.3 keeps a clear push-in and is sharper than 1.4; at 1.5 text is visibly soft.
+  1.25 gains little sharpness over 1.3 and weakens the push-in.
+- `tests/stage-fit.spec.ts` covers these.
