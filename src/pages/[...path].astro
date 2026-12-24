@@ -62,7 +62,8 @@ const webp = async (img: ImageMetadata, width: number, quality: number) => (awai
 const captureFile = async (img: ImageMetadata, sizes: typeof WIDE): Promise<CaptureFile> => {
   const base = Math.min(img.width, sizes.base);
   const large = Math.min(img.width, sizes.large);
-  return { base: await webp(img, base, sizes.quality), large: large > base ? await webp(img, large, sizes.quality) : undefined };
+  if (large <= base) return { base: await webp(img, base, sizes.quality), width: base };
+  return { base: await webp(img, base, sizes.quality), width: base, large: await webp(img, large, sizes.quality), largeWidth: large };
 };
 const captureList: CaptureView[] = await Promise.all(
   captureEntries.map(async (c) => {

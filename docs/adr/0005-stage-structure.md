@@ -113,3 +113,34 @@ screen) and `background-position` on the stage diagram edges.
 - **Hidden stills keep still.** In the cinematic path the stills are for screen readers only;
   their loops are stopped.
 - `tests/repaint.spec.ts` fails when any compositor layer repaints for a second at rest.
+
+## Update, 2026-12-24: the stage fits the screen
+
+Findings from the test lead's report (F8, F9, F10, F12):
+
+- **Zoom cap.** A camera push-in may not blow a capture past its source pixels: every generated
+  zoom is `min(zoom, --cap)`, where `--cap` is the capture file's width over the screen's width and
+  resolution (stepped media queries) at 0.95 source px per device px. The framing formula is the
+  same, written in CSS so it follows the cap; each shot is laid out at its capped largest zoom.
+  Screens of DPR 2 or more keep a smallest cap of 1.4: the strict cap left almost no push-in at
+  1440 x 900 (about 1.09), while a 1.4 zoom there still has 1.4 source px per CSS px. Measured: 0.92 to
+  0.93 source px per device px at 2560 x 1440, 0.91 to 0.92 at DPR 2.6 (768 x 1024, 844 x 390), 0.71
+  at 1440 x 900 DPR 2 (0.56 to 0.80 before). Same files downloaded; the page grows about 32 KB of
+  inline CSS (1.5 KB gzip). Constants in `src/scene/presets.ts` (`sharpness`).
+- **Screen shape on tall screens.** On screens taller than 16:10 and wider than phones (portrait
+  tablets, 4:3) the device keeps the captures' 16:10 shape, centred where the full-screen device
+  was centred, so the poses still land in their diagram nodes. The camera moves shots in the
+  device's container units (`cqw`, `cqh`), so it frames inside the device. Elsewhere the device is
+  the viewport, as before.
+- **Diagrams on short screens.** On wide screens 30rem tall or less (landscape phones) both stage
+  diagrams and the screen poses inside them are scaled by 0.8 about the screen centre and moved
+  under the header (`shortDiagram` in presets), every wide pose carries the same transform prefix
+  so rig keyframes still interpolate; nodes grow to fit their text, with phone type sizes.
+- **Frame shadow.** The shadow is on `.frame::before`, not on `.frame` (same pixels: an outer
+  shadow paints only outside its box). With it on the frame, the first main-thread update after a
+  long scroll (up to about 2 s after it stops; any script or pointer move) re-recorded the device
+  layer once at rest at Install, in about one run in five. Moved, 0 in 20. Why the move removes it
+  is inferred, not traced to the line in Chromium.
+- `tests/stage-fit.spec.ts` covers the four.
+- Open: the hero pose runs past the right edge on screens wider than 1440 px (1920: 35 px, 2560:
+  153 px): the perspective is a fixed 1700 px while the pose moves in viewport units.

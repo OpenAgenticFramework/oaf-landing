@@ -18,6 +18,9 @@ export type SiteData = CollectionEntry<'site'>['data'];
 export interface CaptureFile {
   base: string;
   large?: string;
+  /** Pixel widths of the two files (the stage caps camera zooms by them). */
+  width: number;
+  largeWidth?: number;
 }
 
 /** A capture as the page uses it: optimised image files and its alt text. */

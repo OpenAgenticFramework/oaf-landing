@@ -8,7 +8,7 @@
 //   dense screens wider than a phone (tablets, laptops at DPR 1.5 or more), where camera zooms
 //   need more than 2160 device px.
 // - phone: the base (780 px) up to DPR 2.2, the large (1170 px) on denser phones (DPR 2.625, 3).
-import type { CaptureView } from '../types';
+import type { CaptureFile, CaptureView } from '../types';
 import type { StagePlan } from '../../scene/stage';
 
 interface Props {
@@ -40,14 +40,18 @@ const wideLarge = captures.filter((c) => c.light.large || c.dark.large);
 const phones = captures.filter((c) => c.narrowLight);
 const phonesLarge = phones.filter((c) => c.narrowLight?.large || c.narrowDark?.large);
 
+// --src: pixel width of the file a rule picks (the smaller of the two themes), for the zoom cap.
+const w = (a?: CaptureFile, b?: CaptureFile, large = false) =>
+  Math.min(...[a, b].filter((f): f is CaptureFile => Boolean(f)).map((f) => (large ? (f.largeWidth ?? f.width) : f.width)));
+
 const media = [
   `:root{${vars('light')}}`,
   `:root[data-theme='dark']{${vars('dark')}}`,
   `@media (prefers-color-scheme: dark){:root:not([data-theme]){${vars('dark')}}}`,
-  captures.map((c) => `.i-${c.id}{--img:var(--i-${c.id})}`).join(''),
-  `@media ${WIDE_LARGE}{${wideLarge.map((c) => `.i-${c.id}{--img:var(--i-${c.id}-l)}`).join('')}}`,
-  `@media ${NARROW}{${phones.map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-n)}`).join('')}}`,
-  `@media ${NARROW_LARGE}{${phonesLarge.map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-nl)}`).join('')}}`,
+  captures.map((c) => `.i-${c.id}{--img:var(--i-${c.id});--src:${w(c.light, c.dark)}}`).join(''),
+  `@media ${WIDE_LARGE}{${wideLarge.map((c) => `.i-${c.id}{--img:var(--i-${c.id}-l);--src:${w(c.light, c.dark, true)}}`).join('')}}`,
+  `@media ${NARROW}{${phones.map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-n);--src:${w(c.narrowLight, c.narrowDark)}}`).join('')}}`,
+  `@media ${NARROW_LARGE}{${phonesLarge.map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-nl);--src:${w(c.narrowLight, c.narrowDark, true)}}`).join('')}}`,
 ].join('\n');
 
 const scenes = [`.cine body{timeline-scope:${plan.scope}}`, plan.css, `@media (max-width: 760px){\n${plan.cssNarrow}\n}`].join('\n');

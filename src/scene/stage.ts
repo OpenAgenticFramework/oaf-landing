@@ -6,7 +6,7 @@
 // position `at` (viewport heights from the moment the section top meets the screen top) maps to
 // (at + 1) / (length + 1) of that range. Every keyframe holds its first and last value to 0% and
 // 100%, and animations fill both ways, so a part is at rest outside its scene.
-import { cameraModes, captionStops, poseTransform, stageEase, timing, type CameraMode } from './presets';
+import { cameraModes, captionStops, poseTransform, sharpness, shortDiagram, stageEase, timing, type CameraMode, type ScreenPose } from './presets';
 import type { Box, CameraStop, Shot, Stage, StageEdge, StageNode, Still } from './schema';
 
 export interface StageScene {
@@ -100,15 +100,17 @@ const attach = (cls: string, anim: string, scene: string) =>
 
 /**
  * Camera transform that frames `focus` (a box in % of the capture, or 'full'), and its zoom k.
- * `base` is the size the shot is laid out at (its largest zoom, see planShot): the transform scales
- * it by k / base, so the browser rasterises the capture at full detail and only ever scales down.
+ * The shot is laid out at its largest zoom (--K, see planShot) and the transform scales it by
+ * zoom / --K, so the browser rasterises the capture at full detail and only ever scales down.
+ * The zoom on screen is min(k, --cap) (presets.ts, sharpness): the framing below is the same
+ * formula as for a fixed k, written in CSS so it follows the cap.
  */
-export function camera(focus: Box | 'full', mode: CameraMode, clamp = true, base = 1): { transform: string; k: number } {
+export function camera(focus: Box | 'full', mode: CameraMode, clamp = true): { transform: string; k: number } {
   let k: number;
   let cx: number;
   let cy: number;
   if (focus === 'full') {
-    if (mode !== cameraModes.narrowWide) return { transform: `translate(0vw, calc(0vh - 0vw)) scale(${fmt(1 / base)})`, k: 1 };
+    if (mode !== cameraModes.narrowWide) return { transform: 'translate(0cqw, 0cqh) scale(calc(1 / var(--K)))', k: 1 };
     [k, cx, cy] = [1, 0.5, 0.5];
   } else {
     const [x0, y0, x1, y1, zoom] = focus.map((v, i) => (i < 4 ? v / 100 : v)) as [number, number, number, number, number?];
@@ -118,15 +120,69 @@ export function camera(focus: Box | 'full', mode: CameraMode, clamp = true, base
     if (zoom !== undefined) k = zoom;
     k = Math.max(k, 1);
   }
-  let left = mode.tx - k * cx;
-  if (clamp) left = Math.min(0, Math.max(1 - k, left));
-  let top = mode.ty - k * cy * mode.hv;
-  if (clamp && k * mode.hv >= 1) top = Math.min(0, Math.max(1 - k * mode.hv, top));
-  const tyEff = top + k * cy * mode.hv;
-  return {
-    transform: `translate(${fmt(left * 100)}vw, calc(${fmt(tyEff * 100)}vh - ${fmt(k * cy * mode.hs)}vw)) scale(${fmt(k / base)})`,
-    k,
-  };
+  // Vertical clamp applies when the zoomed capture is taller than the screen (k * hv >= 1). With
+  // hv = 1 that holds for every zoom; a narrow close-up (hv < 1) that passes it keeps its fixed zoom.
+  const capped = k > 1 && (mode.hv >= 1 || k * mode.hv < 1);
+  if (!capped) {
+    let left = mode.tx - k * cx;
+    if (clamp) left = Math.min(0, Math.max(1 - k, left));
+    let top = mode.ty - k * cy * mode.hv;
+    if (clamp && k * mode.hv >= 1) top = Math.min(0, Math.max(1 - k * mode.hv, top));
+    const tyEff = top + k * cy * mode.hv;
+    return {
+      transform: `translate(${fmt(left * 100)}cqw, calc(${fmt(tyEff * 100)}cqh - ${fmt(k * cy * mode.hs)}cqw)) scale(calc(${fmt(k)} / var(--K)))`,
+      k,
+    };
+  }
+  const z = `min(${fmt(k)}, var(--cap))`;
+  const free = `calc((${fmt(mode.tx)} - ${z} * ${fmt(cx)}) * 100cqw)`;
+  const x = clamp ? `clamp(calc((1 - ${z}) * 100cqw), ${free}, 0cqw)` : free;
+  const y =
+    mode.hv >= 1
+      ? clamp
+        ? `calc(clamp(calc((1 - ${z} * ${fmt(mode.hv)}) * 100cqh), calc((${fmt(mode.ty)} - ${z} * ${fmt(cy * mode.hv)}) * 100cqh), 0cqh) + ${z} * ${fmt(cy * mode.hv * 100)}cqh - ${z} * ${fmt(cy * mode.hs)}cqw)`
+        : `calc(${fmt(mode.ty * 100)}cqh - ${z} * ${fmt(cy * mode.hs)}cqw)`
+      : `calc(${fmt(mode.ty * 100)}cqh - ${z} * ${fmt(cy * mode.hs)}cqw)`;
+  return { transform: `translate(${x}, ${y}) scale(calc(${z} / var(--K)))`, k };
+}
+
+/**
+ * Short wide screens (presets.ts, shortDiagram): the stage diagrams and the screen poses that sit in
+ * a diagram node get the same fit (scale about the screen centre, then a move up or down). The
+ * variables are identity elsewhere. Every wide pose carries the prefix, so the keyframes of a rig
+ * keep one function list and interpolate.
+ */
+const shortFit = (p: ScreenPose) =>
+  p.startsWith('node-') ? 'translate(0px, var(--sd-y, 0px)) scale(var(--sd-s, 1))' : 'translate(0px, 0px) scale(1)';
+
+export function shortDiagramCss(): string {
+  const { query, scale, from, top } = shortDiagram;
+  return [
+    `@media ${query}{:root{--sd-s:${fmt(scale)};--sd-y:calc(${top} - ${fmt(50 - scale * (50 - from))}vh)}}`,
+    '.sd{transform:translateY(var(--sd-y, 0px)) scale(var(--sd-s, 1))}',
+  ].join('\n');
+}
+
+/** Zoom on screen for a planned zoom k: the cap applies above 1. */
+const capZoom = (k: number) => (k > 1 ? `min(${fmt(k)}, var(--cap))` : '1');
+
+/**
+ * The zoom cap (presets.ts, sharpness) as CSS: --dpr and --vwn are the screen's resolution and
+ * width steps (lower bounds), --src the width of the capture file the screen gets
+ * (StageStyles.astro), --kmin the smallest cap (dense screens), --cap the largest zoom that keeps
+ * the target on that screen.
+ */
+export function capCss(): string {
+  const { target, dense, dpr, widths } = sharpness;
+  const steps: number[] = [];
+  for (let w = widths.from; w <= widths.to; w = Math.round(w * widths.step)) steps.push(w);
+  return [
+    `:root{--dpr:1;--vwn:${widths.from};--kmin:1}`,
+    ...dpr.slice(1).map((d) => `@media (min-resolution: ${d}dppx){:root{--dpr:${d}}}`),
+    `@media (min-resolution: ${dense.dpr}dppx){:root{--kmin:${fmt(dense.zoom)}}}`,
+    ...steps.slice(1).map((w) => `@media (min-width: ${w}px){:root{--vwn:${w}}}`),
+    `.shot{--cap:max(var(--kmin), calc(var(--src, 2880) / (var(--vwn) * var(--dpr) * ${fmt(target)})))}`,
+  ].join('\n');
 }
 
 /** Inline position of a box (in % of the capture) over the capture. */
@@ -144,24 +200,25 @@ function planShot(scene: StageScene, shot: Shot, j: number, narrowCapture: boole
   const { id, length } = scene;
   const cls = `sh-${id}-${j}`;
 
-  // Each shot is laid out at its largest zoom (--K times the screen) and scaled down by the camera:
-  // browsers rasterise a scroll-animated layer at its layout size, so a shot laid out at 1x and
-  // scaled up would show soft captures and unreadable ring tabs.
+  // Each shot is laid out at its largest zoom on that screen (--K times the screen: the largest
+  // planned zoom, capped by --cap) and scaled down by the camera: browsers rasterise a
+  // scroll-animated layer at its layout size, so a shot laid out at 1x and scaled up would show soft
+  // captures and unreadable ring tabs.
   const plan = (stops: CameraStop[], boxFor: (name: string) => Box | 'full', mode: CameraMode) => {
     const zoom = new Map<string, number>();
-    for (const s of stops) zoom.set(s.focus, camera(boxFor(s.focus), mode, shot.clamp).k);
+    const cams = stops.map((s) => camera(boxFor(s.focus), mode, shot.clamp));
+    stops.forEach((s, i) => zoom.set(s.focus, cams[i]!.k));
     const base = Math.max(...zoom.values());
-    const frames = stops.map((s): [number, Props] => [
-      s.at,
-      { transform: camera(boxFor(s.focus), mode, shot.clamp, base).transform, opacity: s.hidden ? 0 : 1 },
-    ]);
-    return { zoom, base, frames };
+    const frames = stops.map((s, i): [number, Props] => [s.at, { transform: cams[i]!.transform, opacity: s.hidden ? 0 : 1 }]);
+    // A close-up that keeps its fixed zoom (see camera) needs the full layout size.
+    const fixed = cams.some((c) => c.k > 1 && !c.transform.includes('--cap'));
+    return { zoom, base, frames, layout: fixed ? fmt(base) : capZoom(base) };
   };
 
   // Wide screens.
   const wide = plan(shot.camera, (name) => shot.focus[name] ?? 'full', cameraModes.wide);
   const wideZoom = wide.zoom;
-  css.push(`.${cls}{--K:${fmt(wide.base)}}`, keyframes(`k-${cls}-w`, length, wide.frames), attach(cls, `k-${cls}-w`, id));
+  css.push(`.${cls}{--K:${wide.layout}}`, keyframes(`k-${cls}-w`, length, wide.frames), attach(cls, `k-${cls}-w`, id));
 
   // Narrow screens: a phone capture has its own boxes; a wide capture adds phone close-ups.
   const mode = narrowCapture ? cameraModes.narrowPhone : cameraModes.narrowWide;
@@ -169,10 +226,10 @@ function planShot(scene: StageScene, shot: Shot, j: number, narrowCapture: boole
   const narrowStops = shot.cameraNarrow ?? shot.camera;
   const narrow = plan(narrowStops, (name) => boxes[name] ?? 'full', mode);
   const narrowZoom = narrow.zoom;
-  cssNarrow.push(`.${cls}{--K:${fmt(narrow.base)}}`, keyframes(`k-${cls}-n`, length, narrow.frames), `.cine .${cls}{animation-name:k-${cls}-n}`);
+  cssNarrow.push(`.${cls}{--K:${narrow.layout}}`, keyframes(`k-${cls}-n`, length, narrow.frames), `.cine .${cls}{animation-name:k-${cls}-n}`);
 
   // Rings: stroke and label are divided by the on-screen scale at that beat (zoom / --K), so they
-  // look the same size at every zoom.
+  // look the same size at every zoom (the zoom capped as the camera's).
   const rings = shot.rings.map((r, i): RingView => {
     const rc = `rg-${id}-${j}-${i}`;
     const f = timing.ringFade;
@@ -186,9 +243,9 @@ function planShot(scene: StageScene, shot: Shot, j: number, narrowCapture: boole
       cls: rc,
       label: r.label,
       dim: r.dim,
-      wide: { style: `${boxStyle(r.box)};--k:${fmt(zoomAt(shot.camera, wideZoom, mid) / wide.base)}`, below: r.tab === 'below' },
+      wide: { style: `${boxStyle(r.box)};--k:calc(${capZoom(zoomAt(shot.camera, wideZoom, mid))} / var(--K))`, below: r.tab === 'below' },
       narrow: narrowBox
-        ? { style: `${boxStyle(narrowBox)};--k:${fmt(zoomAt(narrowStops, narrowZoom, mid) / narrow.base)}`, below: (r.tabNarrow ?? r.tab) === 'below' }
+        ? { style: `${boxStyle(narrowBox)};--k:calc(${capZoom(zoomAt(narrowStops, narrowZoom, mid))} / var(--K))`, below: (r.tabNarrow ?? r.tab) === 'below' }
         : undefined,
     };
   });
@@ -240,11 +297,13 @@ function planDiagram(scene: StageScene, css: string[], cssNarrow: string[]): Dia
       keyframes(`k-${c}`, length, [[at - a, { opacity: 0 }], [at + b, { opacity: 1 }], [length - outA, { opacity: 1 }], [length - outB, { opacity: 0 }]]),
       attach(c, `k-${c}`, id),
     );
-  const rect = ([l, t, w, h]: [number, number, number, number]) => `left:${fmt(l)}vw;top:${fmt(t)}vh;width:${fmt(w)}vw;height:${fmt(h)}vh`;
+  // A node box may grow to fit its text where the layout lets it (min-height, see stage.css).
+  const rect = ([l, t, w, h]: [number, number, number, number], grow: boolean) =>
+    `left:${fmt(l)}vw;top:${fmt(t)}vh;width:${fmt(w)}vw;height:${fmt(h)}vh${grow ? `;min-height:${fmt(h)}vh` : ''}`;
   const nodes = dg.nodes.map((n) => {
     const cls = `sd-${id}-${n.id}`;
-    css.push(`.${cls}{${rect(n.box)}}`);
-    cssNarrow.push(`.${cls}{${rect(n.boxNarrow)}}`);
+    css.push(`.${cls}{${rect(n.box, n.kind === 'node')}}`);
+    cssNarrow.push(`.${cls}{${rect(n.boxNarrow, n.kind === 'node')}}`);
     reveal(cls, n.at, timing.nodeIn);
     return { ...n, cls };
   });
@@ -276,7 +335,8 @@ export function planStage(scenes: StageScene[], hasNarrowCapture: (capture: stri
     if (stage.screen) {
       rigs.push(id);
       for (const w of ['wide', 'narrow'] as const) {
-        const frames = stage.screen.map((s): [number, Props] => [s.at, { transform: poseTransform[w][s.pose] }]);
+        const pose = (p: ScreenPose) => (w === 'wide' ? `${shortFit(p)} ${poseTransform.wide[p]}` : poseTransform.narrow[p]);
+        const frames = stage.screen.map((s): [number, Props] => [s.at, { transform: pose(s.pose) }]);
         (w === 'wide' ? css : cssNarrow).push(keyframes(`rig-${id}-${w}`, length, frames));
       }
       css.push(attach(`rig-${id}`, `rig-${id}-wide`, id));
@@ -295,6 +355,8 @@ export function planStage(scenes: StageScene[], hasNarrowCapture: (capture: stri
     ]);
     css.push(keyframes(`k-cap-${id}`, length, stops), attach(`cap-${id}`, `k-cap-${id}`, id));
   });
+
+  css.push(capCss(), shortDiagramCss());
 
   return {
     css: css.join('\n'),

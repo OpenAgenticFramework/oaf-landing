@@ -30,10 +30,23 @@
 }
 
 /* The device: bar, frame and screen in one flat plane, so the rigs' 3D context holds one leaf and
-   never has to sort coplanar siblings. */
+   never has to sort coplanar siblings. It is the camera's frame: shots move in its container units
+   (cqw, cqh), so the framing follows the device when it is not the viewport. */
 .device {
   position: absolute;
   inset: 0;
+  container-type: size;
+}
+
+/* Screens taller than the 16:10 captures (portrait tablets, 4:3 and 5:4): the device keeps the
+   captures' shape, centred where the full-screen device was centred, so no empty band shows below
+   the capture and the poses still land the screen in its diagram nodes. */
+@media (min-width: 761px) and (max-aspect-ratio: 16 / 10) {
+  .device {
+    top: calc(50% - 31.25vw);
+    bottom: auto;
+    height: 62.5vw;
+  }
 }
 
 /* The frame (edge, shadow, screen colour) is its own element, outside the screen: nothing inside it
@@ -50,6 +63,17 @@
 .frame {
   background: var(--oaf-color-bg-subtle);
   outline: var(--oaf-stage-edge) solid var(--oaf-stage-edge-color);
+}
+
+/* The shadow sits on its own positioned box over the frame (an outer shadow paints only outside
+   the box, so the pixels are the same as a shadow on the frame). With the shadow on the frame, the
+   first main-thread update after a long scroll (up to about 2 s after it stops) re-recorded the
+   device layer once at rest; with it here, it does not (tests/stage-fit.spec.ts, Install). */
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   box-shadow: var(--oaf-stage-shadow);
 }
 
@@ -478,6 +502,37 @@
 
   to {
     transform: translateY(var(--oaf-diagram-edge-dash-period));
+  }
+}
+
+/* Short wide screens (landscape phones): the diagrams are scaled into the band between header and
+   caption plate (generated, src/scene/presets.ts shortDiagram). A node grows to fit its text
+   (its generated min-height is the drawn box); type, padding and run marks as on phones. */
+@media (min-width: 761px) and (max-height: 30rem) {
+  .sd .node {
+    height: auto;
+    padding: var(--oaf-space-1-5) var(--oaf-space-2);
+  }
+
+  .sd .node b {
+    font-size: 0.8125rem;
+  }
+
+  .sd .node > span {
+    font-size: var(--oaf-text-2xs);
+  }
+
+  .sd .node.ws {
+    padding-block: 0.375rem;
+  }
+
+  .sd .runs {
+    gap: 0.3rem;
+  }
+
+  .sd .runs i {
+    width: 0.875rem;
+    height: 0.875rem;
   }
 }
 
