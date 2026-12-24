@@ -69,7 +69,8 @@ const themeLabels = { toLight: t('theme.toLight'), toDark: t('theme.toDark') };
           chapters.length > 0 && (
             <details class="chapmenu">
               <summary class="btn btn-secondary btn-sm">{t('nav.chapters')}</summary>
-              <ol>
+              {/* tabindex -1: a scrolling list is not a tab stop of its own (Firefox makes it one). */}
+              <ol tabindex="-1">
                 {chapters.map((c) => (
                   <li>
                     <a href={`#${c.anchor}`} data-chap={c.anchor}>

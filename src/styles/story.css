@@ -332,8 +332,10 @@ main {
   --surface-behind: var(--oaf-color-bg-subtle);
 }
 
-/* Pause button for stage video loops (shown by the loop script in the cinematic path only). */
-.vpause[hidden] {
+/* Pause button for stage video loops (shown by the loop script in the cinematic path only). The
+   caption scope makes this outrank '.cap .btn-text' in the touch block, whatever the order. */
+.vpause[hidden],
+.cap .vpause[hidden] {
   display: none;
 }
 
@@ -487,6 +489,9 @@ main {
     max-height: calc(100dvh - var(--oaf-layout-header) - var(--oaf-space-4));
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* Tab scrolls an item into view with room for its focus ring, which the scroll edge would
+       otherwise cut. */
+    scroll-padding-block: calc(var(--oaf-focus-width) + var(--oaf-focus-offset));
     padding: var(--oaf-space-1-5);
     border: 2px solid var(--oaf-color-fg);
     border-radius: var(--oaf-radius-md);
