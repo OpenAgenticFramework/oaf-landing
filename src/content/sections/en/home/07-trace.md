@@ -87,7 +87,7 @@ stage:
         - { label: 'Answered by lfm3:latest', box: [33.3, 49.7, 81.5, 55.7], boxNarrow: [7, 63.4, 90, 74], on: 2.42, off: 2.85, dim: true }
 still:
   capture: run-trace
-  ringsNarrow: [[10, 57, 90, 80]]
+  ringsNarrow: [[5, 55, 95, 77.5]]
   insets: [approval-request, run-step-model]
   flow: true
 ---
