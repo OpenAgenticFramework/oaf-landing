@@ -10,14 +10,24 @@ export type SectionOf<K extends SectionKind> = Extract<SectionData, { kind: K }>
 export type DiagramData = NonNullable<SectionOf<'scene'>['diagram']>;
 export type SiteData = CollectionEntry<'site'>['data'];
 
-/** A capture as the page uses it: optimised image URLs and its alt text. */
+/**
+ * One capture file as optimised WebP URLs: `base` for most screens and `large` for dense or wide
+ * screens, when the source has more pixels than the base (StageStyles.astro picks one with media
+ * queries, so only one is downloaded).
+ */
+export interface CaptureFile {
+  base: string;
+  large?: string;
+}
+
+/** A capture as the page uses it: optimised image files and its alt text. */
 export interface CaptureView {
   id: string;
   alt: string;
-  light: string;
-  dark: string;
-  narrowLight?: string;
-  narrowDark?: string;
+  light: CaptureFile;
+  dark: CaptureFile;
+  narrowLight?: CaptureFile;
+  narrowDark?: CaptureFile;
 }
 
 /** One entry of the chapter scrubber. */

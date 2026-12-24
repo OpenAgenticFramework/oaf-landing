@@ -243,6 +243,13 @@ main {
   animation: none;
 }
 
+/* Hidden there, so their captures are not downloaded (insets are never on the stage; the role and
+   alt text stay for screen readers). */
+.cine .still .sview,
+.cine .still .inset {
+  background-image: none;
+}
+
 .sframe {
   position: absolute;
   inset: var(--oaf-layout-header) 0 0 0;

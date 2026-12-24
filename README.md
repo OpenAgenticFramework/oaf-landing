@@ -31,7 +31,7 @@ Astro telemetry is turned off in every script (`ASTRO_TELEMETRY_DISABLED=1`).
 
 ```sh
 pnpm checks     # astro check, boundaries, copy rules, build, internal links
-pnpm smoke      # Playwright: smoke, repaint at rest, install block, against dist/ (build first)
+pnpm smoke      # Playwright: smoke, repaint at rest, install block, nav, captures, against dist/ (build first)
 ```
 
 | Check | Catches |
@@ -47,6 +47,7 @@ pnpm smoke      # Playwright: smoke, repaint at rest, install block, against dis
 | `tests/short.spec.ts` | short screens (844x390, 932x430, 667x375, light/dark, cinematic): the whole opening plate is on screen under the header at load, and halfway through each pinned scene the plate heading is below the header |
 | `tests/header.spec.ts` | below 1200 px the header shows the current chapter and the Chapters menu (768, 844x390, 1024, 1199 px), at 1200 px and up no chapter name in the scrubber is cut short; on phones and touch screens (360, 390, 768 px) header controls, the open Chapters menu, hero and install links, Copy and footer links are 44 px or more |
 | `tests/nav.spec.ts` | chapter links (header and phone menu): each href is its scene's `#anchor` under the base path; click, scroll both ways, back/forward and load with each `#hash` mark the scene on screen once the scroll is at rest (cinematic, fallback, reduced motion), and a hash load does not play the chapters before it; Back jumps at once even with the pointer on a link, Forward right after it lands its scene, and links still scroll smoothly after a history step; the active link is the marker with text at 4.5:1 or more in light and dark; no link borders; the focus ring shows and is not clipped |
+| `tests/captures.spec.ts` | capture files per screen: phones at DPR 3 get at least 2.5 device px per CSS px of a phone capture and DPR 2 phones the 780 px file; a 2560 px screen gets the 2880 px wide file and a 1280 px screen at DPR 1 the 2160 px one; one file per capture and theme, and a phone never downloads the wide file of a capture that has a phone file |
 
 The tests serve `dist/` with `scripts/serve-dist.mjs` (a small foreground static server that
 serves the site under its base path, like the real host). Build and test with the same
@@ -82,7 +83,7 @@ src/content/
   captures/<locale>/<id>.yaml    one product capture: light, dark, phone files, alt text
   site/<locale>/site.yaml        name, address shown in the screen bar, install button, footer links
   ui/<locale>/ui.yaml            interface strings (skip link, chapters, theme button, Copy...)
-src/assets/media/                capture files, <name>.light.png / <name>.dark.png (+ -mobile-)
+src/assets/media/                capture files, <name>.light.png / <name>.dark.png (+ -mobile-), sizes in "Swap a capture"
 public/fonts/                    Atkinson Hyperlegible Next and Mono, with their OFL licences
 public/media/                    video loops (none yet)
 src/scene/                       stage schema, presets and planner (pure TypeScript, no Astro)
@@ -181,7 +182,7 @@ Three paths, all complete:
 
 | Change | What you touch |
 |---|---|
-| Same capture, new picture | Replace `src/assets/media/<name>.light.png` and `.dark.png` (and `-mobile-` files) with files of the same name. No text edit. Then check the scene's focus boxes and rings against the new picture. |
+| Same capture, new picture | Replace `src/assets/media/<name>.light.png` and `.dark.png` (and `-mobile-` files) with files of the same name. No text edit. Then check the scene's focus boxes, rings and flow paths against the new picture. Sizes: wide captures 2880 x 1800 (1440 x 900 at DPR 2), phone captures 1170 x 2532 (390 x 844 at DPR 3). The build makes two WebP widths of each (wide 2160 and 2880, phone 780 and 1170, never wider than the source); `StageStyles.astro` picks one per screen. |
 | Different capture | Add `src/content/captures/en/<id>.yaml` (`light`, `dark`, optional `narrowLight`/`narrowDark`, `alt`) and point `capture:` at the id. |
 | Phone capture | Add `narrowLight`/`narrowDark` to the capture file and `focusNarrow` (same names) to the shot; rings take `boxNarrow`. Without them, phones show the wide capture. A still with `cropNarrow` keeps a crop of the wide capture on phones even when a phone capture exists. |
 | Video slot | `video: { tag: '...' }` on a shot: a label on the stage saying a loop will go there. The capture is its poster. |

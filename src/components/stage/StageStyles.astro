@@ -2,7 +2,12 @@
 // The stage's generated CSS (src/scene/stage.ts) and the capture images as CSS variables, so the
 // theme picks one file and the other theme's file is never downloaded. Captures are background
 // images (`--img`) of shots, stills and insets: .i-<capture> picks the wide file, .pm.i-<capture>
-// the phone file on narrow screens.
+// the phone file on narrow screens. Each file comes in a base and a large width (types.ts,
+// CaptureFile); media queries pick one, so a screen downloads one file per capture and theme:
+// - wide: the base (2160 px) everywhere, the large (2880 px) on screens 1600 px or wider and on
+//   dense screens wider than a phone (tablets, laptops at DPR 1.5 or more), where camera zooms
+//   need more than 2160 device px.
+// - phone: the base (780 px) up to DPR 2.2, the large (1170 px) on denser phones (DPR 2.625, 3).
 import type { CaptureView } from '../types';
 import type { StagePlan } from '../../scene/stage';
 
@@ -12,25 +17,37 @@ interface Props {
 }
 
 const { plan, captures } = Astro.props;
+const NARROW = '(max-width: 760px)';
+const WIDE_LARGE = '(min-width: 1600px), (min-width: 761px) and (min-resolution: 1.5dppx)';
+const NARROW_LARGE = '(max-width: 760px) and (min-resolution: 2.2dppx)';
+
 const url = (u: string) => `url("${u}")`;
+// Every capture gets its -l variable (and phone -n, -nl) in both themes, the large one falling back
+// to the base, so a media rule never points at a missing variable.
 const vars = (theme: 'light' | 'dark') =>
   captures
     .flatMap((c) => {
       const wide = theme === 'light' ? c.light : c.dark;
       const narrow = theme === 'light' ? c.narrowLight : c.narrowDark;
-      return [`--i-${c.id}:${url(wide)}`, ...(narrow ? [`--i-${c.id}-n:${url(narrow)}`] : [])];
+      return [
+        `--i-${c.id}:${url(wide.base)}`,
+        `--i-${c.id}-l:${url(wide.large ?? wide.base)}`,
+        ...(narrow ? [`--i-${c.id}-n:${url(narrow.base)}`, `--i-${c.id}-nl:${url(narrow.large ?? narrow.base)}`] : []),
+      ];
     })
     .join(';');
+const wideLarge = captures.filter((c) => c.light.large || c.dark.large);
+const phones = captures.filter((c) => c.narrowLight);
+const phonesLarge = phones.filter((c) => c.narrowLight?.large || c.narrowDark?.large);
 
 const media = [
   `:root{${vars('light')}}`,
   `:root[data-theme='dark']{${vars('dark')}}`,
   `@media (prefers-color-scheme: dark){:root:not([data-theme]){${vars('dark')}}}`,
   captures.map((c) => `.i-${c.id}{--img:var(--i-${c.id})}`).join(''),
-  `@media (max-width: 760px){${captures
-    .filter((c) => c.narrowLight)
-    .map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-n)}`)
-    .join('')}}`,
+  `@media ${WIDE_LARGE}{${wideLarge.map((c) => `.i-${c.id}{--img:var(--i-${c.id}-l)}`).join('')}}`,
+  `@media ${NARROW}{${phones.map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-n)}`).join('')}}`,
+  `@media ${NARROW_LARGE}{${phonesLarge.map((c) => `.pm.i-${c.id}{--img:var(--i-${c.id}-nl)}`).join('')}}`,
 ].join('\n');
 
 const scenes = [`.cine body{timeline-scope:${plan.scope}}`, plan.css, `@media (max-width: 760px){\n${plan.cssNarrow}\n}`].join('\n');
