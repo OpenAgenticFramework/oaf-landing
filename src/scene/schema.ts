@@ -125,6 +125,9 @@ export const stageNode = z.object({
   boxNarrow: rect,
   // false: not drawn on phones.
   narrow: z.boolean().default(true),
+  // true: hangs under the screen shrunk into its node; follows the screen's bottom edge on screens
+  // taller than 16:10, where the screen is shorter (presets.ts, tallDevice).
+  below: z.boolean().default(false),
   at,
 });
 
@@ -141,6 +144,8 @@ export const stageEdge = z
     // Without `wide` the edge is drawn on phones only.
     wide: edgeGeo.optional(),
     narrow: edgeGeo,
+    // As on nodes: hangs under the screen in its node.
+    below: z.boolean().default(false),
     at,
   });
 
