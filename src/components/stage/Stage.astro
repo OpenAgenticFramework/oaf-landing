@@ -87,7 +87,8 @@ const hasLoop = plan.shots.some((s) => s.loop);
                 </>
               ))}
               {s.flow && <FlowSvg flow={s.flow} />}
-              {s.videoTag && <span class="vtag">{s.videoTag}</span>}
+              {/* The slot tag marks where a loop will go: in `pnpm dev` only, never in the build. */}
+              {import.meta.env.DEV && s.videoTag && <span class="vtag">{s.videoTag}</span>}
             </div>
           ))
         }

@@ -1,7 +1,9 @@
 ---
 // What the fallback and reduced-motion paths show for a scene: its capture full bleed with static
-// focus rings, at most two framed insets, the flow edges, and the video-slot mark. In the
-// cinematic path it stays in the page for screen readers only (role="img" with the alt text).
+// focus rings, at most two framed insets and the flow edges. In the cinematic path it stays in the
+// page for screen readers only (role="img" with the alt text). A still whose shot has a video slot
+// (`video: true`) shows the slot mark (play sign and tag) in `pnpm dev` only: until the loop exists,
+// visitors see the capture as a plain still, and the alt text and caption carry its meaning.
 import type { Still } from '../../scene/schema';
 import type { FlowView } from '../../scene/stage';
 import { boxStyle, stillLayout } from '../../scene/stage';
@@ -30,7 +32,7 @@ const insets = still.insets.map((id) => captures.get(id)!);
       {pm && still.ringsNarrow.map((b) => <span class="sring only-narrow" style={boxStyle(b)} />)}
       {flow && <FlowSvg flow={flow} />}
       {
-        still.video && (
+        import.meta.env.DEV && still.video && (
           <>
             <span class="play" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>

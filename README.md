@@ -31,7 +31,7 @@ Astro telemetry is turned off in every script (`ASTRO_TELEMETRY_DISABLED=1`).
 
 ```sh
 pnpm checks     # astro check, boundaries, copy rules, build, internal links
-pnpm smoke      # Playwright: smoke, repaint at rest, install block, nav, captures, against dist/ (build first)
+pnpm smoke      # Playwright: smoke, repaint at rest, install block, nav, captures, polish, against dist/ (build first)
 ```
 
 | Check | Catches |
@@ -48,6 +48,7 @@ pnpm smoke      # Playwright: smoke, repaint at rest, install block, nav, captur
 | `tests/header.spec.ts` | below 1200 px the header shows the current chapter and the Chapters menu (768, 844x390, 1024, 1199 px), at 1200 px and up no chapter name in the scrubber is cut short; on phones and touch screens (360, 390, 768 px) header controls, the open Chapters menu, hero and install links, Copy and footer links are 44 px or more |
 | `tests/nav.spec.ts` | chapter links (header and phone menu): each href is its scene's `#anchor` under the base path; click, scroll both ways, back/forward and load with each `#hash` mark the scene on screen once the scroll is at rest (cinematic, fallback, reduced motion), and a hash load does not play the chapters before it; Back jumps at once even with the pointer on a link, Forward right after it lands its scene, and links still scroll smoothly after a history step; the active link is the marker with text at 4.5:1 or more in light and dark; no link borders; the focus ring shows and is not clipped |
 | `tests/captures.spec.ts` | capture files per screen: phones at DPR 3 get at least 2.5 device px per CSS px of a phone capture and DPR 2 phones the 780 px file; a 2560 px screen gets the 2880 px wide file and a 1280 px screen at DPR 1 the 2160 px one; one file per capture and theme, and a phone never downloads the wide file of a capture that has a phone file |
+| `tests/polish.spec.ts` | no video slot mark (dashed tag, play sign, "Video slot" text) in the build or on screen in any path; no font preload (Firefox leaves it unused on a reload); touch screens at 1200x800, 1280x800 and 1366x1024 get the compact header with every target 44 px or more, a mouse at 1280x800 keeps the full scrubber; Tab from the opening to a link far down lands at once, a click on a chapter link still scrolls smoothly |
 
 The tests serve `dist/` with `scripts/serve-dist.mjs` (a small foreground static server that
 serves the site under its base path, like the real host). Build and test with the same
@@ -148,7 +149,7 @@ stage:
         sentence: [2, 19, 98, 42]
       rings:                                   # labelled highlight with optional dimming
         - { label: 'One sentence', box: [29.3, 28.7, 70.7, 36.2], on: 0.42, off: 0.85, dim: true }
-      video: { tag: 'Video slot: muted 16:9 loop, this capture is its poster' }
+      video: { tag: 'Video slot: muted 16:9 loop, this capture is its poster' }   # dev-only mark
 still:                      # the fallback and reduced-motion frame: same capture, static rings
   capture: assistant-describe
   rings: [[29.3, 28.7, 70.7, 36.2]]
@@ -185,7 +186,7 @@ Three paths, all complete:
 | Same capture, new picture | Replace `src/assets/media/<name>.light.png` and `.dark.png` (and `-mobile-` files) with files of the same name. No text edit. Then check the scene's focus boxes, rings and flow paths against the new picture. Sizes: wide captures 2880 x 1800 (1440 x 900 at DPR 2), phone captures 1170 x 2532 (390 x 844 at DPR 3). The build makes two WebP widths of each (wide 2160 and 2880, phone 780 and 1170, never wider than the source); `StageStyles.astro` picks one per screen. |
 | Different capture | Add `src/content/captures/en/<id>.yaml` (`light`, `dark`, optional `narrowLight`/`narrowDark`, `alt`) and point `capture:` at the id. |
 | Phone capture | Add `narrowLight`/`narrowDark` to the capture file and `focusNarrow` (same names) to the shot; rings take `boxNarrow`. Without them, phones show the wide capture. A still with `cropNarrow` keeps a crop of the wide capture on phones even when a phone capture exists. |
-| Video slot | `video: { tag: '...' }` on a shot: a label on the stage saying a loop will go there. The capture is its poster. |
+| Video slot | `video: { tag: '...' }` on a shot (and `video: true` on the still): marks where a loop will go. `pnpm dev` shows the tag and a play sign; the build shows the capture as a plain still, so visitors never see a placeholder. The capture is the loop's poster. |
 | Video loop | Put the files in `public/media/` (lower-case names, `.mp4` H.264 or `.webm`, muted, a few seconds, under 2 MB, the same frame as the poster capture so rings line up), then give the shot `video: { loop: { light: <name>.light.mp4, dark: <name>.dark.mp4 } }`. The build fails if a file is missing. |
 
 How a loop plays: in the cinematic path the loops of the scene on screen play (the file of the

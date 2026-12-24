@@ -81,7 +81,8 @@ export const shot = z
     // Data-flow edges drawn over the capture (dashes travel source to target).
     flow: flowLayer.extend({ narrow: flowLayer.optional() }).optional(),
     // A video on the stage: a short muted loop whose poster is this shot's capture. Until the
-    // loop exists, `tag` marks the slot. With `loop`, the scene plays the file for its theme while
+    // loop exists, `tag` marks the slot (shown in `pnpm dev` only; the build shows the poster as a
+    // plain still). With `loop`, the scene plays the file for its theme while
     // the scene is on screen (cinematic path only; fallback and reduced motion show the poster).
     video: z
       .object({
@@ -167,7 +168,8 @@ export const still = z.object({
   // Up to two more captures as small framed insets.
   insets: z.array(z.string().min(1)).max(2).default([]),
   insetSide: z.enum(['start', 'end']).default('end'),
-  // Shows the video slot mark (poster with a play sign).
+  // The stage shot has a video slot: `pnpm dev` shows the slot mark (play sign and tag) on the
+  // still; the build shows the still alone.
   video: z.boolean().default(false),
   // Draws the stage shot's flow edges over the still (same capture).
   flow: z.boolean().default(false),
