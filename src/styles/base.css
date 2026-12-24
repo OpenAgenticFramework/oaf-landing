@@ -13,13 +13,17 @@ html {
   scrollbar-color: var(--oaf-color-border-strong) var(--oaf-color-bg-page);
 }
 
-/* Smooth scroll only while a link is pointed at or has keyboard focus (a click, a tap or Enter on
-   it). A page opened or reopened at a #hash has no such link, so it jumps straight to its scene
-   instead of scrolling through every scene before it, and the stage and the active chapter do not
-   play the whole story on load. Without :has() every jump is instant. Back and Forward jump at once
-   too: the chapter script sets [data-jump] on a history step (components/ui/Scrubber.astro). */
+/* Smooth scroll only while a link to a place on this page (#) is pointed at or has keyboard focus
+   (a click or a tap on it). A page opened or reopened at a #hash has no such link, so it jumps
+   straight to its scene instead of scrolling through every scene before it, and the stage and the
+   active chapter do not play the whole story on load. Tab onto any other link (docs, source)
+   brings it into view at once instead of gliding through the scenes between, also while the
+   pointer rests on a chapter link: the pointed-at link counts only when nothing has keyboard focus.
+   Without :has() every jump is instant. Back and Forward jump at once too: the chapter script sets
+   [data-jump] on a history step (components/ui/Scrubber.astro). */
 @media (prefers-reduced-motion: no-preference) {
-  html:has(a:hover, a:focus-visible):not(.rm, [data-jump]) {
+  html:has(a[href*='#']:focus-visible):not(.rm, [data-jump]),
+  html:has(a[href*='#']:hover):not(:has(:focus-visible), .rm, [data-jump]) {
     scroll-behavior: smooth;
   }
 }
