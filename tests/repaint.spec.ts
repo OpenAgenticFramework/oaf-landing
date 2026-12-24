@@ -94,3 +94,32 @@ for (const size of sizes) {
     });
   }
 }
+
+// The fallback path (?scenes=off, or no scroll-driven animations) shows stills with diagrams and
+// flow edges. Their dashes move by opacity alone too: animating stroke-dashoffset there repainted
+// the page layer on every frame, even with no diagram on screen.
+const fallbackStops = [
+  ['why', 0.3],
+  ['describe', 0.3],
+  ['workflow', 0.3],
+  ['own', 0.3],
+] as const;
+
+for (const [size, theme] of [[sizes[0]!, 'light'], [sizes[1]!, 'dark']] as const) {
+  test(`no repaint at rest, fallback path ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
+    await page.goto(`./?scenes=off&theme=${theme}`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('cine')), 'fallback path').toBe(false);
+    expect(await page.evaluate(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'dg-flow')), 'diagram dashes run').toBe(true);
+    const repaintsAtRest = await watchLayers(page);
+    for (const [id, into] of fallbackStops) {
+      await page.mouse.wheel(0, 40);
+      await scrollTo(page, id, into);
+      const { layers, grown } = await repaintsAtRest(1000);
+      expect(layers, 'layer tree read').toBeGreaterThan(0);
+      expect(grown, `layers repainted at rest at #${id}`).toEqual([]);
+    }
+  });
+}
