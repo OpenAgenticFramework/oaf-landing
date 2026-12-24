@@ -13,7 +13,7 @@ import { sectionComponents } from '../components/registry';
 import { defaultLocale, isLocale } from '../i18n/config';
 import { makeT } from '../i18n/strings';
 import { planStage } from '../scene/stage';
-import type { CaptureView, Chapter } from '../components/types';
+import type { CaptureFile, CaptureView, Chapter } from '../components/types';
 
 export async function getStaticPaths() {
   const pages = await getCollection('pages');
@@ -51,20 +51,29 @@ const sections = await Promise.all(
   }),
 );
 
-// Captures of this locale (alt text is per locale), as optimised WebP: wide files up to 2160 px
-// wide, phone files at their own width. Each scene names captures by id; unknown ids fail the build.
+// Captures of this locale (alt text is per locale), as optimised WebP, two widths each, never wider
+// than the source: wide files 2160 px (most screens) and 2880 px (wide or dense screens); phone
+// files 780 px (DPR up to 2.2) and 1170 px (denser phones). StageStyles.astro picks one per screen.
+// Each scene names captures by id; unknown ids fail the build.
+const WIDE = { base: 2160, large: 2880, quality: 72 };
+const NARROW = { base: 780, large: 1170, quality: 66 };
 const captureEntries = (await getCollection('captures')).filter((c) => c.id.startsWith(`${locale}/`));
+const webp = async (img: ImageMetadata, width: number, quality: number) => (await getImage({ src: img, width, format: 'webp', quality })).src;
+const captureFile = async (img: ImageMetadata, sizes: typeof WIDE): Promise<CaptureFile> => {
+  const base = Math.min(img.width, sizes.base);
+  const large = Math.min(img.width, sizes.large);
+  return { base: await webp(img, base, sizes.quality), large: large > base ? await webp(img, large, sizes.quality) : undefined };
+};
 const captureList: CaptureView[] = await Promise.all(
   captureEntries.map(async (c) => {
     const id = c.id.slice(locale.length + 1);
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`content/captures/${c.id}: file names are lower case words and hyphens`);
-    const wide = async (img: ImageMetadata) => (await getImage({ src: img, width: Math.min(img.width, 2160), format: 'webp', quality: 72 })).src;
-    const narrow = async (img?: ImageMetadata) => (img ? (await getImage({ src: img, width: img.width, format: 'webp', quality: 80 })).src : undefined);
+    const narrow = async (img?: ImageMetadata) => (img ? captureFile(img, NARROW) : undefined);
     return {
       id,
       alt: c.data.alt,
-      light: await wide(c.data.light),
-      dark: await wide(c.data.dark),
+      light: await captureFile(c.data.light, WIDE),
+      dark: await captureFile(c.data.dark, WIDE),
       narrowLight: await narrow(c.data.narrowLight),
       narrowDark: await narrow(c.data.narrowDark),
     };

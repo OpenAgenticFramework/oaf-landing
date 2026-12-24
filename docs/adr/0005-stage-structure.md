@@ -63,6 +63,9 @@ plates; chapter names run along the top as a scrubber. The scaffold's per-sectio
 - Every capture of the current theme is downloaded on first view (background images on one
   stage, about 0.6 MB WebP on desktop); the other theme's files are not. Accepted for now (user
   decision, 2026-12-23); lazy loading per scene would need a small script or a later CSS feature.
+  Since 2026-12-23 each capture has two widths and a screen downloads one (`StageStyles.astro`):
+  about 0.58 MB of captures at 1280 px, 0.8 MB on screens 1600 px and wider or dense screens
+  (2880 px files, for the camera zooms), 0.53 MB on a DPR 3 phone (1170 px phone files).
 - The page carries about 84 KB of generated CSS inline (110 keyframes; 6 KB gzip).
 - Focus boxes and flow paths are tied to a capture's layout: a new capture means checking them
   (README, "Swap a capture").

@@ -67,11 +67,11 @@ stage:
         narrow:
           viewBox: [390, 844]
           paths:
-            - 'M214 590 L214 650'
-            - 'M214 732 L214 795'
+            - 'M195 573 L195 633'
+            - 'M195 715 L195 777'
           steps:
-            - { box: [122, 655, 285, 732], at: 1.25 }
-            - { box: [122, 797, 285, 844], at: 1.6 }
+            - { box: [107, 646, 283, 722], at: 1.25 }
+            - { box: [107, 791, 283, 844], at: 1.6 }
     - capture: run-step-model
       camera:
         - { at: 1.95, focus: full, hidden: true }
@@ -84,7 +84,7 @@ stage:
       focusNarrow:
         model-call: [3, 60, 97, 76]
       rings:
-        - { label: 'Answered by lfm3:latest', box: [33.3, 49.7, 81.5, 55.7], boxNarrow: [7, 64, 90, 72.5], on: 2.42, off: 2.85, dim: true }
+        - { label: 'Answered by lfm3:latest', box: [33.3, 49.7, 81.5, 55.7], boxNarrow: [7, 63.4, 90, 74], on: 2.42, off: 2.85, dim: true }
 still:
   capture: run-trace
   ringsNarrow: [[10, 57, 90, 80]]
