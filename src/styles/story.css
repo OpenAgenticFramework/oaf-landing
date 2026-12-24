@@ -165,6 +165,9 @@ main {
 
 .cine .cap {
   position: sticky;
+  /* Pinned at the bottom of the screen; a plate taller than the space under the header is pinned
+     by its top instead, so its heading never sits under the header. */
+  top: calc(var(--oaf-layout-header) + var(--oaf-space-3));
   bottom: 2.25rem;
   margin-bottom: 2.25rem;
 }
@@ -339,8 +342,10 @@ main {
   --surface-behind: var(--oaf-color-bg-subtle);
 }
 
-/* Pause button for stage video loops (shown by the loop script in the cinematic path only). */
-.vpause[hidden] {
+/* Pause button for stage video loops (shown by the loop script in the cinematic path only). The
+   caption scope makes this outrank '.cap .btn-text' in the touch block, whatever the order. */
+.vpause[hidden],
+.cap .vpause[hidden] {
   display: none;
 }
 
@@ -412,6 +417,47 @@ main {
   outline-offset: 2px;
 }
 
+/* Short screens (landscape phones, about 480 px tall and less): smaller type and padding, so the
+   opening plate, with its buttons, fits under the header. */
+@media (max-height: 30rem) {
+  .cap {
+    padding: 0.875rem 1.125rem 1rem;
+  }
+
+  .cine .cap {
+    bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .cap h1 {
+    font-size: 2rem;
+  }
+
+  .cap h2 {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  .cap p {
+    margin-top: var(--oaf-space-2);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .cap-lead .body p:first-child {
+    font-size: 1rem;
+  }
+
+  .ctas {
+    margin-top: 0.75rem;
+  }
+
+  .code pre {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.8125rem;
+  }
+}
+
 /* ------------------------------------------------ footer */
 .foot {
   position: relative;
@@ -448,24 +494,11 @@ main {
   font-size: var(--oaf-text-micro);
 }
 
-/* ------------------------------------------------ narrow screens: a designed phone layout */
-@media (max-width: 760px) {
-  :root {
-    --oaf-layout-header: 52px;
-  }
-
-  .brand .long {
-    display: none;
-  }
-
-  .brand .short {
-    display: inline;
-  }
-
-  .top {
-    gap: 0.625rem;
-  }
-
+/* ------------------------------------------------ compact header: up to 1199 px
+   Below about 1125 px the chapter names no longer fit across the header and were cut to one or
+   two letters. Up to 1199 px (a margin for wider fonts) the header shows the current chapter and
+   the Chapters menu instead, as on phones. */
+@media (max-width: 74.99rem) {
   .scrub ol {
     display: none;
   }
@@ -503,6 +536,13 @@ main {
     right: 0;
     z-index: 50;
     min-width: 13rem;
+    /* A landscape phone is shorter than the open menu: it scrolls instead of running off screen. */
+    max-height: calc(100dvh - var(--oaf-layout-header) - var(--oaf-space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Tab scrolls an item into view with room for its focus ring, which the scroll edge would
+       otherwise cut. */
+    scroll-padding-block: calc(var(--oaf-focus-width) + var(--oaf-focus-offset));
     padding: var(--oaf-space-1-5);
     border: 2px solid var(--oaf-color-fg);
     border-radius: var(--oaf-radius-md);
@@ -544,6 +584,25 @@ main {
 
   .bar-actions > .theme-toggle {
     display: none;
+  }
+}
+
+/* ------------------------------------------------ narrow screens: a designed phone layout */
+@media (max-width: 760px) {
+  :root {
+    --oaf-layout-header: 52px;
+  }
+
+  .brand .long {
+    display: none;
+  }
+
+  .brand .short {
+    display: inline;
+  }
+
+  .top {
+    gap: 0.625rem;
   }
 
   .cap {
@@ -663,5 +722,43 @@ main {
 
   .foot {
     padding-bottom: 1.75rem;
+  }
+}
+
+/* ------------------------------------------------ touch targets: 44 px on phones and touch screens
+   Header controls, the Chapters menu, the hero and install links, Copy and the footer links are
+   at least 44 px tall (and the brand link 44 px wide) where a finger is the pointer. */
+@media (max-width: 760px), (pointer: coarse) {
+  .top .btn,
+  .ctas .btn:not(.btn-text),
+  .copy {
+    min-height: var(--oaf-touch-target);
+  }
+
+  .brand,
+  .ctas .btn-text,
+  .cap .btn-text,
+  .chapmenu a,
+  .foot ul a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--oaf-touch-target);
+  }
+
+  .brand {
+    justify-content: center;
+    min-width: var(--oaf-touch-target);
+  }
+
+  .chapmenu a {
+    display: flex;
+  }
+
+  .foot ul a {
+    min-width: var(--oaf-touch-target);
+  }
+
+  .foot ul {
+    row-gap: 0;
   }
 }

@@ -225,6 +225,7 @@
   /* buttons */
   --oaf-button-height: 44px;
   --oaf-button-height-sm: 36px;
+  --oaf-touch-target: 44px;
   --oaf-button-radius: var(--oaf-radius-md);
 
   /* code block (install) */
