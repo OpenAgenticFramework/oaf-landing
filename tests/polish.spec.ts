@@ -142,6 +142,25 @@ test.describe('keyboard focus moves', () => {
     expect(focused).toEqual({ scene: 'local', onScreen: true, ring: true });
   });
 
+  test('cinematic: Tab lands at once while the pointer rests on a chapter link', async ({ page }) => {
+    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.locator('.scrub a[data-chap="why"]').hover();
+    await page.locator('#top .ctas a').last().focus();
+    await recordScroll(page);
+    await page.keyboard.press('Tab');
+    expect(await movingFrames(page), 'frames with movement').toBeLessThanOrEqual(2);
+    expect(await page.evaluate(() => document.activeElement!.closest('.scene')?.id)).toBe('local');
+  });
+
+  test('cinematic: a click on a chapter link right after Tab still scrolls smoothly', async ({ page }) => {
+    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.locator('#top .ctas a').first().focus();
+    await page.keyboard.press('Tab');
+    await recordScroll(page);
+    await page.locator('.scrub a[data-chap="local"]').click();
+    expect(await movingFrames(page), 'frames with movement').toBeGreaterThan(5);
+  });
+
   test('cinematic: a click on a chapter link still scrolls smoothly', async ({ page }) => {
     await page.goto('./', { waitUntil: 'networkidle' });
     await recordScroll(page);
