@@ -67,3 +67,61 @@ for (const size of [
     await context.close();
   });
 }
+
+// Keyboard in the scrolling Chapters menu (landscape phones): Tab scrolls each item into view with
+// room for its focus ring, so no ring is cut by the scroll edge, and the list itself is no tab stop.
+for (const size of [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+]) {
+  test(`Chapters menu at ${size.width}x${size.height}: every focus ring shows whole`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.locator('.chapmenu summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.chapmenu')).toHaveAttribute('open', '');
+    await expect(page.locator('.chapmenu ol')).toHaveAttribute('tabindex', '-1');
+    const items = await page.locator('.chapmenu ol a, .chapmenu ol button').count();
+    const cut: string[] = [];
+    for (let i = 0; i < items; i++) {
+      await page.keyboard.press('Tab');
+      // Measured once the list has stopped scrolling (same scrollTop across two frames).
+      const r = await page.evaluate(async () => {
+        const ol = document.querySelector<HTMLElement>('.chapmenu ol')!;
+        const frame = () => new Promise((f) => requestAnimationFrame(f));
+        let last = -1;
+        while (ol.scrollTop !== last) {
+          last = ol.scrollTop;
+          await frame();
+          await frame();
+        }
+        const el = document.activeElement as HTMLElement;
+        const s = getComputedStyle(el);
+        const ring = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+        const b = el.getBoundingClientRect();
+        const o = ol.getBoundingClientRect();
+        const top = o.top + ol.clientTop;
+        const bottom = top + ol.clientHeight;
+        return { name: el.textContent!.trim(), inside: ol.contains(el), ok: b.top - ring >= top - 0.5 && b.bottom + ring <= bottom + 0.5 };
+      });
+      expect(r.inside).toBe(true);
+      if (!r.ok) cut.push(r.name);
+    }
+    expect(cut).toEqual([]);
+  });
+}
+
+// A hidden video Pause button stays hidden on phones and touch screens: the touch rule that gives
+// caption text buttons their 44 px height must not unhide it.
+test('hidden Pause button in a caption stays hidden at 390 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'networkidle' });
+  const display = await page.evaluate(() => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-text btn-sm vpause';
+    b.hidden = true;
+    document.querySelector('.cap')!.append(b);
+    return getComputedStyle(b).display;
+  });
+  expect(display).toBe('none');
+});
