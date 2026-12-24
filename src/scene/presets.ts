@@ -63,8 +63,12 @@ export const cameraModes = {
  * the zoom stays at or under src / (viewport width x DPR x target), where src is the width of the
  * capture file the screen gets. The cap is a CSS variable (--cap) worked out from the screen's
  * width and resolution steps below (lower bounds, so the real ratio stays within a step of the
- * target); every generated camera zoom is min(zoom, --cap).
+ * target: about 0.93 measured where the cap applies); every generated camera zoom is
+ * min(zoom, --cap), so a floor never raises a shot above its planned zoom.
  *   target   source px per device px to keep (1 = never upscaled)
+ *   floor    smallest cap on every screen, so the push-in never vanishes: on wide screens at DPR 1
+ *            to 1.75 the strict cap leaves no or almost no push-in (1.0 at 3840 x 2160 and at
+ *            2560 x 1440, DPR 1.5)
  *   dense    smallest cap on screens of `dpr` or more: there the strict cap leaves almost no push-in
  *            (about 1.09 at 1440 x 900, DPR 2), while the zoomed capture still has at least one source
  *            px per CSS px (2 at 1440 px wide), as sharp as on a DPR 1 screen. 1.3 was picked from
@@ -74,6 +78,7 @@ export const cameraModes = {
  */
 export const sharpness = {
   target: 0.95,
+  floor: 1.15,
   dense: { dpr: 2, zoom: 1.3 },
   dpr: [1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.6, 2.75, 3, 3.5, 4],
   widths: { from: 320, to: 3840, step: 1.05 },

@@ -169,15 +169,15 @@ const capZoom = (k: number) => (k > 1 ? `min(${fmt(k)}, var(--cap))` : '1');
 /**
  * The zoom cap (presets.ts, sharpness) as CSS: --dpr and --vwn are the screen's resolution and
  * width steps (lower bounds), --src the width of the capture file the screen gets
- * (StageStyles.astro), --kmin the smallest cap (dense screens), --cap the largest zoom that keeps
- * the target on that screen.
+ * (StageStyles.astro), --kmin the smallest cap (sharpness.floor, or sharpness.dense on dense
+ * screens), --cap the largest zoom that keeps the target on that screen.
  */
 export function capCss(): string {
-  const { target, dense, dpr, widths } = sharpness;
+  const { target, floor, dense, dpr, widths } = sharpness;
   const steps: number[] = [];
   for (let w = widths.from; w <= widths.to; w = Math.round(w * widths.step)) steps.push(w);
   return [
-    `:root{--dpr:1;--vwn:${widths.from};--kmin:1}`,
+    `:root{--dpr:1;--vwn:${widths.from};--kmin:${fmt(floor)}}`,
     ...dpr.slice(1).map((d) => `@media (min-resolution: ${d}dppx){:root{--dpr:${d}}}`),
     `@media (min-resolution: ${dense.dpr}dppx){:root{--kmin:${fmt(dense.zoom)}}}`,
     ...steps.slice(1).map((w) => `@media (min-width: ${w}px){:root{--vwn:${w}}}`),

@@ -121,13 +121,18 @@ Findings from the test lead's report (F8, F9, F10, F12):
 
 - **Zoom cap.** A camera push-in may not blow a capture past its source pixels: every generated
   zoom is `min(zoom, --cap)`, where `--cap` is the capture file's width over the screen's width and
-  resolution (stepped media queries) at 0.95 source px per device px. The framing formula is the
-  same, written in CSS so it follows the cap; each shot is laid out at its capped largest zoom.
-  Screens of DPR 2 or more keep a smallest cap of 1.3: the strict cap left almost no push-in at
-  1440 x 900 (about 1.09), while a 1.3 zoom there still has 1.5 source px per CSS px. Measured: 0.92 to
-  0.93 source px per device px at 2560 x 1440, 0.91 to 0.92 at DPR 2.6 (768 x 1024, 844 x 390), 0.77
-  at 1440 x 900 DPR 2 (0.56 to 0.80 before). Same files downloaded; the page grows about 32 KB of
-  inline CSS (1.5 KB gzip). Constants in `src/scene/presets.ts` (`sharpness`).
+  resolution (stepped media queries) at 0.95 source px per device px. The steps are lower bounds,
+  so where the cap applies the smallest ratio measured is 0.91 to 0.93, not 1 or more: the target
+  is about 0.93 as measured (user decision, 2026-12-24; the code constant stays 0.95). The framing
+  formula is the same, written in CSS so it follows the cap; each shot is laid out at its capped
+  largest zoom. Same files downloaded; the page grows about 32 KB of inline CSS (1.5 KB gzip).
+  Constants in `src/scene/presets.ts` (`sharpness`).
+  The cap also lowers zooms on screens where they were sharp enough before: at 1440 x 900 DPR 1,
+  the camera's reference size, the closest zoom is 1.63 (was 1.8), and phone captures at 390 x 844
+  DPR 3 zoom to 1.3 at most (the dense floor; before, up to 3.0 in Workflow and 1.65 in Local
+  models). Pixel comparisons of the cinematic path with the previous build (review of PR #9) differ
+  by up to about 58k px at 1280 x 800 (a 1 px resampling shift, the same to the eye) and by about
+  305k px in Describe at 1440 x 900 (the lower zoom).
 - **Screen shape on tall screens.** On screens taller than 16:10 and wider than phones (portrait
   tablets, 4:3) the device keeps the captures' 16:10 shape, centred where the full-screen device
   was centred, so the poses still land in their diagram nodes. The camera moves shots in the
@@ -151,8 +156,40 @@ Findings from the test lead's report (F8, F9, F10, F12):
   1700 px the hero pose ran past the right edge from between 1512 and 1680 px wide (1920: 35 px,
   2560: 153 px, 3840: 641 px); now it keeps 13 to 37 px of margin up to 3840 px. Screens up to
   1440 px are unchanged.
-- **Zoom floor on dense screens: 1.3.** Compared at 1280 x 800, 1440 x 900 and 1512 x 982 at DPR 2
-  (describe and change): 1.25, 1.3, 1.4 and 1.5 give 0.80, 0.77, 0.71 and 0.67 source px per device
-  px at 1440 x 900. 1.3 keeps a clear push-in and is sharper than 1.4; at 1.5 text is visibly soft.
-  1.25 gains little sharpness over 1.3 and weakens the push-in.
-- `tests/stage-fit.spec.ts` covers these.
+- **Zoom floors: 1.15, and 1.3 on dense screens.** The cap never goes under a floor, so the push-in
+  never vanishes. The floor only raises the cap; `min(zoom, --cap)` still applies, so a shot planned
+  below the floor keeps its planned zoom and a shot planned at 1 stays at 1.
+  - DPR 2 or more: 1.3 (`sharpness.dense`). The strict cap left almost no push-in at 1440 x 900
+    (about 1.09). Compared at 1280 x 800, 1440 x 900 and 1512 x 982 at DPR 2 (describe and change):
+    1.25, 1.3, 1.4 and 1.5 give 0.80, 0.77, 0.71 and 0.67 source px per device px at 1440 x 900.
+    1.3 keeps a clear push-in and is sharper than 1.4; at 1.5 text is visibly soft. 1.25 gains
+    little sharpness over 1.3 and weakens the push-in.
+  - Below DPR 2: 1.15 (`sharpness.floor`, user decision 2026-12-24). Without it the camera did not
+    move at all at 3840 x 2160 DPR 1 and 2560 x 1440 DPR 1.5 (closest zoom 1.00).
+  - Where the floor is above the cap, the 0.93 target no longer holds: at 3840 x 2160 DPR 1 and
+    2560 x 1440 DPR 1.5 a zoomed 2880 px capture shows 0.65 source px per device px. The 1440 px Change capture,
+    which kept zoom 1 there before, now zooms to its planned 1.13 below DPR 2 too (0.33 at 3840 x
+    2160, 0.50 at 2560 x 1440, 0.66 at 1920 x 1080), as it already did at DPR 2.
+
+  Measured 2026-12-24 (Chromium; closest camera zoom over all shots, and the smallest source px per
+  device px of a zoomed 2880 px capture; the phone row is the 1170 px phone capture):
+
+  | Screen | Closest zoom, before the 1.15 floor | After | Source px per device px, after |
+  |---|---|---|---|
+  | 3840 x 2160, DPR 1 | 1.00 | 1.15 | 0.65 |
+  | 2560 x 1440, DPR 1 | 1.21 | 1.21 | 0.93 |
+  | 2560 x 1440, DPR 1.5 | 1.00 | 1.15 | 0.65 |
+  | 1920 x 1080, DPR 1 | 1.62 | 1.62 | 0.93 |
+  | 1440 x 900, DPR 1 | 1.63 | 1.63 | 0.92 |
+  | 1440 x 900, DPR 1.75 | 1.24 | 1.24 | 0.92 |
+  | 1440 x 900, DPR 2 | 1.30 | 1.30 | 0.77 |
+  | 1280 x 800, DPR 1 | 1.80 | 1.80 | 0.94 |
+  | 768 x 1024, DPR 2.6 | 1.58 | 1.58 | 0.91 |
+  | 844 x 390, DPR 2.6 | 1.43 | 1.43 | 0.92 |
+  | 390 x 844, DPR 3 | 1.30 | 1.30 | 0.77 |
+
+- `tests/stage-fit.spec.ts` covers these. The Install repaint test reads a Chromium trace: tile
+  `RasterTask` events per compositor layer (the device layer must not raster again at rest) and
+  main-thread `Paint` events. `Paint` events name the paint root (`#document`, `div.stage`); they
+  show at rest in some rounds (4 of 6 in one probe) on the previous build and on this one alike,
+  with no tile rastered again, so they are reported, not failed. A forced repaint checks both counters.
