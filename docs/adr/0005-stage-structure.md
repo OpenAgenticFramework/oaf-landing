@@ -44,7 +44,8 @@ plates; chapter names run along the top as a scrubber. The scaffold's per-sectio
   static focus rings, insets, flow edges) with the caption plate over it; diagrams are static
   flows with moving dashes. Reduced motion (`prefers-reduced-motion` or `?motion=reduce`, class
   `rm`): the fallback layout with no camera, pinning, scaling or fades; dashes stop, arrowheads and
-  mid-edge chevrons keep the direction visible, the video slots show a play mark on the poster.
+  mid-edge chevrons keep the direction visible. Until a loop exists, a video slot is a plain still
+  in the build; `pnpm dev` marks it with a play sign and a tag.
 - **No JS for motion, no WebGL.** Own JS: the head switch, chapter tracking (IntersectionObserver)
   with the phone chapter name and the fallback progress line, the theme button, the Copy button.
   Budget 2.5 KB (user decision, 2026-12-23); a page with a video loop adds the loop script.

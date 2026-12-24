@@ -494,11 +494,12 @@ main {
   font-size: var(--oaf-text-micro);
 }
 
-/* ------------------------------------------------ compact header: up to 1199 px
+/* ------------------------------------------------ compact header: up to 1199 px, and touch screens
    Below about 1125 px the chapter names no longer fit across the header and were cut to one or
    two letters. Up to 1199 px (a margin for wider fonts) the header shows the current chapter and
-   the Chapters menu instead, as on phones. */
-@media (max-width: 74.99rem) {
+   the Chapters menu instead, as on phones. Touch screens get it at every width: scrubber links are
+   28 px tall, the menu items 44 px (large tablets in landscape are 1200 px wide and more). */
+@media (max-width: 74.99rem), (pointer: coarse) {
   .scrub ol {
     display: none;
   }
