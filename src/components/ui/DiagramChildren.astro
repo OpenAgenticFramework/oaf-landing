@@ -9,6 +9,9 @@ interface Props {
 
 const { children, separator } = Astro.props;
 const Self = Astro.self;
+// Each edge carries its dashed line four times, one dash phase each (offsets in Diagram.astro);
+// only their opacity is animated, so the dashes travel without repainting. See FlowSvg.astro.
+const phases = [0, 1, 2, 3];
 ---
 
 {
@@ -16,13 +19,17 @@ const Self = Astro.self;
     c.type === 'edge' ? (
       <span class="dg-edge dg-step" style={`--i:${c.i}`} aria-hidden="true">
         <svg class="dg-h" viewBox="0 0 72 16">
-          <path class="dg-line" d="M2 8H60" />
+          {phases.map(() => (
+            <path class="dg-line" d="M2 8H60" />
+          ))}
           <path class="dg-chev dg-chev-cut" d="M27 3.5 32.5 8 27 12.5" />
           <path class="dg-chev dg-chev-ink" d="M27 3.5 32.5 8 27 12.5" />
           <path class="dg-head" d="M60 3.5 69 8 60 12.5z" />
         </svg>
         <svg class="dg-v" viewBox="0 0 16 56">
-          <path class="dg-line" d="M8 2V44" />
+          {phases.map(() => (
+            <path class="dg-line" d="M8 2V44" />
+          ))}
           <path class="dg-chev dg-chev-cut" d="M3.5 19 8 24.5 12.5 19" />
           <path class="dg-chev dg-chev-ink" d="M3.5 19 8 24.5 12.5 19" />
           <path class="dg-head" d="M3.5 44 8 53 12.5 44z" />
