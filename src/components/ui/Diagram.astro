@@ -125,7 +125,31 @@ const { children, hasBeside } = buildDiagram(diagram.items);
     stroke-width: var(--oaf-diagram-edge-width);
     stroke-linecap: round;
     stroke-dasharray: var(--oaf-diagram-edge-dash) var(--oaf-diagram-edge-gap);
-    animation: dg-flow var(--oaf-diagram-edge-flow-duration) linear infinite;
+    stroke-dashoffset: var(--oaf-diagram-edge-dash-period);
+    opacity: 0;
+    animation: dg-flow var(--oaf-diagram-edge-flow-duration) step-end infinite;
+  }
+
+  /* Four dash phases, shown in turn as the offset falls, so the dashes move from source to
+     target. Only opacity is animated: animating stroke-dashoffset repainted the whole page layer
+     on every frame, also with the diagram off screen. */
+  .dg-line:nth-of-type(1) {
+    opacity: 1;
+  }
+
+  .dg-line:nth-of-type(2) {
+    stroke-dashoffset: calc(var(--oaf-diagram-edge-dash-period) * 3 / 4);
+    animation-delay: calc(var(--oaf-diagram-edge-flow-duration) * -3 / 4);
+  }
+
+  .dg-line:nth-of-type(3) {
+    stroke-dashoffset: calc(var(--oaf-diagram-edge-dash-period) / 2);
+    animation-delay: calc(var(--oaf-diagram-edge-flow-duration) * -2 / 4);
+  }
+
+  .dg-line:nth-of-type(4) {
+    stroke-dashoffset: calc(var(--oaf-diagram-edge-dash-period) / 4);
+    animation-delay: calc(var(--oaf-diagram-edge-flow-duration) * -1 / 4);
   }
 
   .dg-head {
@@ -139,14 +163,15 @@ const { children, hasBeside } = buildDiagram(diagram.items);
     stroke-linejoin: round;
   }
 
-  /* Dashes travel from source to target: the offset runs from one dash period down to 0. */
+  /* One phase on screen for a quarter of the cycle. */
   @keyframes dg-flow {
-    from {
-      stroke-dashoffset: calc(var(--oaf-diagram-edge-dash) + var(--oaf-diagram-edge-gap));
+    0% {
+      opacity: 1;
     }
 
-    to {
-      stroke-dashoffset: 0;
+    25%,
+    100% {
+      opacity: 0;
     }
   }
 
