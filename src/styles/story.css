@@ -165,6 +165,9 @@ main {
 
 .cine .cap {
   position: sticky;
+  /* Pinned at the bottom of the screen; a plate taller than the space under the header is pinned
+     by its top instead, so its heading never sits under the header. */
+  top: calc(var(--oaf-layout-header) + var(--oaf-space-3));
   bottom: 2.25rem;
   margin-bottom: 2.25rem;
 }
@@ -403,6 +406,47 @@ main {
 
 .copy:focus-visible {
   outline-offset: 2px;
+}
+
+/* Short screens (landscape phones, about 480 px tall and less): smaller type and padding, so the
+   opening plate, with its buttons, fits under the header. */
+@media (max-height: 30rem) {
+  .cap {
+    padding: 0.875rem 1.125rem 1rem;
+  }
+
+  .cine .cap {
+    bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .cap h1 {
+    font-size: 2rem;
+  }
+
+  .cap h2 {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  .cap p {
+    margin-top: var(--oaf-space-2);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .cap-lead .body p:first-child {
+    font-size: 1rem;
+  }
+
+  .ctas {
+    margin-top: 0.75rem;
+  }
+
+  .code pre {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.8125rem;
+  }
 }
 
 /* ------------------------------------------------ footer */
