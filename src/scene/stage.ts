@@ -6,7 +6,7 @@
 // position `at` (viewport heights from the moment the section top meets the screen top) maps to
 // (at + 1) / (length + 1) of that range. Every keyframe holds its first and last value to 0% and
 // 100%, and animations fill both ways, so a part is at rest outside its scene.
-import { cameraModes, captionStops, poseTransform, sharpness, shortDiagram, stageEase, timing, type CameraMode, type ScreenPose } from './presets';
+import { cameraModes, captionStops, poseTransform, sharpness, shortDiagram, stageEase, tallDevice, timing, type CameraMode, type ScreenPose } from './presets';
 import type { Box, CameraStop, Shot, Stage, StageEdge, StageNode, Still } from './schema';
 
 export interface StageScene {
@@ -287,10 +287,21 @@ function edgeGeometry(dir: 'r' | 'u' | 'd', [x, y, len]: [number, number, number
   return `left:calc(${fmt(x)}vw - 1.5px);top:${fmt(top)}vh;width:3px;height:${fmt(len)}vh`;
 }
 
+/** Scale of the wide node pose the screen takes in a scene (presets.ts, poseTransform). */
+function nodePoseScale(scene: StageScene): number {
+  const pose = scene.stage.screen?.find((s) => s.pose.startsWith('node-'))?.pose;
+  const m = pose ? /scale\(([\d.]+)\)/.exec(poseTransform.wide[pose]) : null;
+  if (!m) throw new Error(`scene ${scene.id}: a diagram part is 'below' the screen, but the screen takes no node pose`);
+  return Number(m[1]);
+}
+
 function planDiagram(scene: StageScene, css: string[], cssNarrow: string[]): DiagramView | undefined {
   const dg = scene.stage.diagram;
   if (!dg) return undefined;
   const { id, length } = scene;
+  // Parts under the screen follow its bottom edge on tall screens (presets.ts, tallDevice).
+  const below = (c: string) =>
+    css.push(`@media ${tallDevice.query}{.${c}{margin-top:calc(${fmt(nodePoseScale(scene))} * (${fmt(tallDevice.height / 2)}vw - 50vh))}}`);
   const [outA, outB] = timing.diagramOut;
   const reveal = (c: string, at: number, [a, b]: readonly [number, number]) =>
     css.push(
@@ -304,6 +315,7 @@ function planDiagram(scene: StageScene, css: string[], cssNarrow: string[]): Dia
     const cls = `sd-${id}-${n.id}`;
     css.push(`.${cls}{${rect(n.box, n.kind === 'node')}}`);
     cssNarrow.push(`.${cls}{${rect(n.boxNarrow, n.kind === 'node')}}`);
+    if (n.below) below(cls);
     reveal(cls, n.at, timing.nodeIn);
     return { ...n, cls };
   });
@@ -311,6 +323,7 @@ function planDiagram(scene: StageScene, css: string[], cssNarrow: string[]): Dia
     const cls = `sd-${id}-${e.id}`;
     if (e.wide) css.push(`.${cls}{${edgeGeometry(e.dir, e.wide)}}`);
     cssNarrow.push(`.${cls}{${edgeGeometry(e.dirNarrow ?? e.dir, e.narrow)}}`);
+    if (e.below) below(cls);
     reveal(cls, e.at, timing.edgeIn);
     return { ...e, cls };
   });

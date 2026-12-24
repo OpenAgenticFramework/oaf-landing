@@ -9,6 +9,7 @@
 // - At Install, after a long scroll from Yours, nothing repaints at rest, even when the page reads
 //   layout right after the scroll stops (any script, or a pointer move, does that).
 // - In the hero pose the tilted screen stays inside the viewport at every desktop width.
+// - On tall screens the parts drawn under the shrunk screen in Why run it still meet it.
 import { test, expect, type Page } from '@playwright/test';
 
 /** Smallest source px per device px of the shots of a scene, over its scroll. */
@@ -167,6 +168,46 @@ for (const size of [
       }
     });
   }
+}
+
+// On tall screens the shrunk screen is shorter than on a full-height device: the parts drawn under
+// it in Why run it (the Vault edge and the web UI tag) must still meet its bottom edge.
+for (const size of [
+  { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
+  { width: 1366, height: 1024 },
+  { width: 1280, height: 800 },
+]) {
+  test(`${size.width}x${size.height}: the Vault edge in Why run it meets the shrunk screen`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+    await page.goto('./', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => document.documentElement.classList.contains('cine')), 'cinematic path').toBe(true);
+    await page.evaluate(() => {
+      const s = document.getElementById('why')!;
+      window.scrollTo({ top: s.offsetTop + 0.5 * innerHeight, behavior: 'instant' });
+    });
+    const gap = async () =>
+      page.evaluate(() => {
+        const frame = document.querySelector('.frame')!.getBoundingClientRect();
+        const edge = document.querySelector('.sd-why-e2')!.getBoundingClientRect();
+        const tag = document.querySelector('.sd-why-oaf')!.getBoundingClientRect();
+        return { edge: Math.round(edge.top - frame.bottom), tag: Math.round(tag.top - frame.bottom), vh: innerHeight / 100 };
+      });
+    // As drawn, the arrow tip stops about 0.8vh under the screen (6 px at 1280x800).
+    await expect
+      .poll(
+        async () => {
+          const g = await gap();
+          return g.edge >= -2 && g.edge <= 1.2 * g.vh;
+        },
+        { message: 'Vault edge top within 1.2vh under the screen bottom' },
+      )
+      .toBe(true);
+    const g = await gap();
+    expect(g.tag, 'web UI tag just under the screen (px)').toBeGreaterThanOrEqual(-4);
+    expect(g.tag, 'web UI tag just under the screen (px)').toBeLessThanOrEqual(24);
+  });
 }
 
 test.describe('no repaint at rest at Install after a long scroll', () => {

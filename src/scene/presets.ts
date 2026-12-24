@@ -80,7 +80,8 @@ export const sharpness = {
 };
 
 /**
- * Stage diagrams on short wide screens (landscape phones): the diagram geometry (vw, vh) is drawn
+ * Stage diagrams on short wide screens (landscape phones 761 px and wider; narrower ones get the
+ * phone stage): the diagram geometry (vw, vh) is drawn
  * for screens about 16:10, where the header and the caption plate leave the band from about 6 to
  * 63 vh free. On short screens the header and plate take more of the height, so the diagram and
  * the screen shrunk into its node are scaled together about the screen centre by `scale`, and moved
@@ -91,6 +92,17 @@ export const shortDiagram = {
   scale: 0.8,
   from: 6,
   top: '4rem',
+};
+
+/**
+ * Screens taller than the 16:10 captures (portrait tablets, 4:3): the device keeps the captures'
+ * shape, `height` vw tall and centred (stage.css, same query). A screen shrunk into a diagram node
+ * keeps its centre but is shorter than on a full-height device, so diagram parts drawn under it
+ * (`below`) move up by the difference: scale x (50vh - height/2 vw).
+ */
+export const tallDevice = {
+  query: '(min-width: 761px) and (max-aspect-ratio: 16 / 10)',
+  height: 62.5,
 };
 
 /** Easing between keyframes of every scroll-driven move (slow in, slow out). */

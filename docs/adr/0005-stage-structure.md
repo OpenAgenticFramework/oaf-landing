@@ -132,8 +132,12 @@ Findings from the test lead's report (F8, F9, F10, F12):
   tablets, 4:3) the device keeps the captures' 16:10 shape, centred where the full-screen device
   was centred, so the poses still land in their diagram nodes. The camera moves shots in the
   device's container units (`cqw`, `cqh`), so it frames inside the device. Elsewhere the device is
-  the viewport, as before.
-- **Diagrams on short screens.** On wide screens 30rem tall or less (landscape phones) both stage
+  the viewport, as before. A screen shrunk into a node keeps its centre but is shorter there, so
+  diagram parts drawn under it (`below: true` in the scene, e.g. the Vault edge in Why run it)
+  move up by the difference (`tallDevice` in presets) and still meet its bottom edge.
+- **Diagrams on short screens.** On screens 761 px and wider and 30rem tall or less (landscape
+  phones such as 844 x 390 and 932 x 430; narrower ones, e.g. 667 x 375 or 740 x 360, still get the
+  phone stage and are not covered by this change) both stage
   diagrams and the screen poses inside them are scaled by 0.8 about the screen centre and moved
   under the header (`shortDiagram` in presets), every wide pose carries the same transform prefix
   so rig keyframes still interpolate; nodes grow to fit their text, with phone type sizes.

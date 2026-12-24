@@ -40,7 +40,8 @@
 
 /* Screens taller than the 16:10 captures (portrait tablets, 4:3 and 5:4): the device keeps the
    captures' shape, centred where the full-screen device was centred, so no empty band shows below
-   the capture and the poses still land the screen in its diagram nodes. */
+   the capture and the poses still land the screen in its diagram nodes. Same query and height as
+   tallDevice in src/scene/presets.ts: diagram parts under a shrunk screen move up with it there. */
 @media (min-width: 761px) and (max-aspect-ratio: 16 / 10) {
   .device {
     top: calc(50% - 31.25vw);
