@@ -1,7 +1,7 @@
 ---
 // One chapter: chapter name, heading, body, then its picture, diagram or install block. The copy
 // comes from the chapter's markdown file. The first chapter is the hero: its text sits on the theme
-// green card.
+// accent card.
 import type { CaptureView, SectionOf } from '../components/types';
 import type { Translate } from '../i18n/strings';
 import type { Locale } from '../i18n/config';
@@ -32,7 +32,8 @@ const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
 <section id={data.anchor} class:list={['ch', `ch-${kind}`, lead && 'ch-hero']} aria-labelledby={headingId}>
   <div class="ch-in">
     {/* User decision 2026-12-26: the hero card (title, lead, buttons) is there at once on load and
-        never fades or slides in, so it is not an entrance block (rv); other chapters keep theirs. */}
+        never fades or slides in, so it is not an entrance block (rv), and neither is its picture
+        (it shows as soon as its file arrives); other chapters keep theirs. */}
     <div class:list={['ch-text', !lead && 'rv']}>
       {!lead && <p class="eyebrow">{data.chapter}</p>}
       <H id={headingId}>{data.title}</H>
@@ -64,7 +65,7 @@ const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
     </div>
     {
       kind === 'shot' && plan && capture && (
-        <div class="ch-vis rv">
+        <div class:list={['ch-vis', !lead && 'rv']}>
           <Shot plan={plan} anchor={data.anchor} locale={locale} capture={capture} />
         </div>
       )

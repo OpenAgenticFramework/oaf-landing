@@ -144,6 +144,7 @@ ul {
 .brand {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
   margin-right: auto;
   color: var(--oaf-color-fg);
@@ -838,6 +839,13 @@ h2 {
 
 .copy:hover {
   background: color-mix(in oklab, var(--oaf-color-code-fg) 12%, transparent);
+}
+
+/* The code block clips its corners (overflow hidden), so the ring is drawn inside the button, in
+   the code text colour: the accent ring is under 3:1 on the dark block in the light theme. */
+.copy:focus-visible {
+  outline-color: var(--oaf-color-code-fg);
+  outline-offset: -3px;
 }
 
 .code pre {

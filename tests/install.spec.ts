@@ -1,6 +1,6 @@
 // The install block: the Copy button never covers a command, nothing scrolls sideways, the
 // button's focus ring is not cut off, and on phones the clone URL wraps only after a '/'. Light and
-// dark, five screen sizes, cinematic and reduced motion.
+// dark, five screen sizes, with motion and with reduced motion.
 import { test, expect } from '@playwright/test';
 
 const sizes = [
@@ -12,7 +12,7 @@ const sizes = [
 ];
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const motion of ['cinematic', 'reduced'] as const) {
+  for (const motion of ['motion', 'reduced'] as const) {
     for (const size of sizes) {
       test(`install block ${theme} ${motion} ${size.width}x${size.height}`, async ({ page }) => {
         await page.setViewportSize(size);
