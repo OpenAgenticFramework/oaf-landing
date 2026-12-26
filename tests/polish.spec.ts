@@ -152,7 +152,11 @@ test.describe('keyboard focus moves', () => {
     expect(await page.evaluate(() => document.activeElement!.closest('.scene')?.id)).toBe('local');
   });
 
-  test('cinematic: a click on a chapter link right after Tab still scrolls smoothly', async ({ page }) => {
+  test('cinematic: a click on a chapter link right after Tab still scrolls smoothly', async ({ page, browserName }) => {
+    // Playwright's WebKit on Linux runs a smooth anchor scroll in four or five frames (Chromium: about
+    // 75 at this distance), also with scroll-behavior: smooth forced on, so the frame count cannot
+    // tell a smooth scroll from a jump there.
+    test.skip(browserName === 'webkit', 'WebKit on Linux: a smooth scroll lasts too few frames to count');
     await page.goto('./', { waitUntil: 'networkidle' });
     await page.locator('#top .ctas a').first().focus();
     await page.keyboard.press('Tab');
@@ -161,7 +165,11 @@ test.describe('keyboard focus moves', () => {
     expect(await movingFrames(page), 'frames with movement').toBeGreaterThan(5);
   });
 
-  test('cinematic: a click on a chapter link still scrolls smoothly', async ({ page }) => {
+  test('cinematic: a click on a chapter link still scrolls smoothly', async ({ page, browserName }) => {
+    // Playwright's WebKit on Linux runs a smooth anchor scroll in four or five frames (Chromium: about
+    // 75 at this distance), also with scroll-behavior: smooth forced on, so the frame count cannot
+    // tell a smooth scroll from a jump there.
+    test.skip(browserName === 'webkit', 'WebKit on Linux: a smooth scroll lasts too few frames to count');
     await page.goto('./', { waitUntil: 'networkidle' });
     await recordScroll(page);
     await page.locator('.scrub a[data-chap="local"]').click();

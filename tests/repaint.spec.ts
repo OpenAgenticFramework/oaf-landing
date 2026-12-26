@@ -5,6 +5,9 @@
 // without input, after a scroll has stopped, at scenes where those loops are on screen.
 import { test, expect, type Page } from '@playwright/test';
 
+// Reads compositor layers through the Chromium DevTools protocol, which WebKit does not expose.
+test.skip(({ browserName }) => browserName !== 'chromium', 'needs the Chromium DevTools protocol');
+
 interface Layer {
   layerId: string;
   paintCount: number;

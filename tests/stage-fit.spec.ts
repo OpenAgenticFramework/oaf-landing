@@ -69,7 +69,10 @@ for (const s of sharp) {
   test.describe(`camera zoom ${s.width}x${s.height} at DPR ${s.dpr}`, () => {
     test.use({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.dpr });
 
-    test(`zoomed captures keep ${s.min} source px per device px`, async ({ page }) => {
+    test(`zoomed captures keep ${s.min} source px per device px`, async ({ page, browserName }) => {
+      // WebKit renders these large, dense viewports in software, frame by frame, far slower than
+      // Chromium: the walk through two scenes needs more than the default timeout there.
+      test.slow(browserName === 'webkit', 'WebKit is slow at large dense viewports');
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
       await page.goto('./', { waitUntil: 'networkidle' });
       expect(await page.evaluate(() => document.documentElement.classList.contains('cine')), 'cinematic path').toBe(true);
@@ -104,7 +107,10 @@ for (const s of floors) {
   test.describe(`zoom floor ${s.width}x${s.height} at DPR ${s.dpr}`, () => {
     test.use({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.dpr });
 
-    test(`the closest push-in reaches ${s.floor}`, async ({ page }) => {
+    test(`the closest push-in reaches ${s.floor}`, async ({ page, browserName }) => {
+      // WebKit renders these large, dense viewports in software, frame by frame, far slower than
+      // Chromium: the walk through two scenes needs more than the default timeout there.
+      test.slow(browserName === 'webkit', 'WebKit is slow at large dense viewports');
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
       await page.goto('./', { waitUntil: 'networkidle' });
       expect(await page.evaluate(() => document.documentElement.classList.contains('cine')), 'cinematic path').toBe(true);
@@ -260,6 +266,8 @@ for (const size of [
 
 test.describe('no repaint at rest at Install after a long scroll', () => {
   test.use({ viewport: { width: 2560, height: 1440 }, deviceScaleFactor: 1 });
+  // Reads a Chromium trace and layer tree (DevTools protocol), which WebKit does not expose.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'needs the Chromium DevTools protocol');
 
   // Reads a Chromium trace. Main-thread 'Paint' events name the paint root (#document, div.stage)
   // and look the same whether the device layer is re-recorded or not, so the device layer is checked

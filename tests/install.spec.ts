@@ -106,7 +106,10 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
-test('Copy puts the commands on the clipboard, one per line', async ({ page, context }) => {
+test('Copy puts the commands on the clipboard, one per line', async ({ page, context, browserName }) => {
+  // Playwright grants clipboard permissions in Chromium only; tests/phone-webkit.spec.ts checks
+  // that Copy answers a tap in WebKit.
+  test.skip(browserName !== 'chromium', 'clipboard permissions are Chromium-only in Playwright');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('./#install');

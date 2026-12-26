@@ -16,7 +16,8 @@
     "check:copy": "node scripts/check-copy.mjs",
     "check:links": "node scripts/check-links.mjs",
     "checks": "pnpm check && pnpm check:boundaries && pnpm check:copy && pnpm build && node scripts/check-links.mjs",
-    "smoke": "playwright test --project=chromium --workers=2"
+    "smoke": "playwright test --project=chromium --workers=2",
+    "smoke:webkit": "playwright test --project=webkit --project=webkit-desktop --workers=2"
   },
   "dependencies": {
     "astro": "7.5.3"

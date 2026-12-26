@@ -1,0 +1,39 @@
+# Checks and Playwright tests on every pull request to main, in Chromium and WebKit (desktop, and
+# an iPhone 12 for tests/phone-webkit.spec.ts). Runs in the official Playwright image of the
+# version in package.json, so the browsers and their system libraries match it. Every action is
+# pinned to a full commit SHA and the image to a digest; the comment gives the release.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run in progress.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      # v1.64.1-noble (multi-arch index digest).
+      image: mcr.microsoft.com/playwright@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pnpm version from package.json "packageManager".
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # astro check, boundaries, copy rules, build (dist/ for the tests) and internal links.
+      - run: pnpm checks
+      - run: pnpm exec playwright test --workers=2
