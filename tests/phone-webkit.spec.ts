@@ -146,8 +146,12 @@ const staticLayoutProblems = (page: Page) =>
     return out;
   });
 
-/** Plates and stills that fade in on entering the screen (touch WebKit's static path). */
-const MOVERS = '.cap, .still';
+/** Every plate and still, the hero plate included. */
+const ALL = '.cap, .still';
+
+/** Plates and stills that fade in on entering the screen (touch WebKit's static path). The hero
+    plate (.cap-lead) is not one of them: it shows at once. */
+const MOVERS = '.cap:not(.cap-lead), .still';
 
 /** Scrolls every plate and still onto the screen, back to the top, and waits until every enter
     motion has ended, so the page shows its end state. */
@@ -164,7 +168,7 @@ async function revealAll(page: Page) {
 
 /** Page boxes (document coordinates) of every plate and still, with its opacity and transform. */
 const moverBoxes = (page: Page) =>
-  page.$$eval(MOVERS, (els) =>
+  page.$$eval(ALL, (els) =>
     els.map((e) => {
       const r = e.getBoundingClientRect();
       const cs = getComputedStyle(e);
@@ -228,6 +232,57 @@ test('an iPhone gets the enter motion: each plate and still fades in once, on a 
   await last.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await last.evaluate((e) => e.getAnimations().length)).toBe(0);
+});
+
+/** Computed look of the hero plate, its heading and its buttons: opacity, transform and running
+    animations (the buttons keep their own 0.12 s hover transition, so only the plate's is read). */
+const heroLook = (page: Page) =>
+  page.evaluate(() => {
+    const parts = [...document.querySelectorAll<HTMLElement>('.cap-lead, .cap-lead h1, .cap-lead .ctas a')];
+    return {
+      count: parts.length,
+      shown: parts.map((e) => {
+        const cs = getComputedStyle(e);
+        return `${cs.opacity} ${cs.transform} ${e.getAnimations().length}`;
+      }),
+      plateTransition: getComputedStyle(document.querySelector('.cap-lead')!).transitionDuration,
+    };
+  });
+
+test('the hero plate shows at first paint, before the module runs: opacity 1, no transform, no motion; other plates still wait', async ({ page }) => {
+  // Serve the document without its module scripts, so the page is in its first-paint state for good.
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/<script type="module">[\s\S]*?<\/script>/g, '') });
+  });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  expect(await page.evaluate(() => document.documentElement.classList.contains('mo'))).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const hero = await heroLook(page);
+  // The plate, the h1 and at least the two buttons.
+  expect(hero.count).toBeGreaterThanOrEqual(4);
+  expect(new Set(hero.shown)).toEqual(new Set(['1 none 0']));
+  expect(hero.plateTransition).toBe('0s');
+  expect(await page.$eval('.cap-lead', (e) => e.classList.contains('in'))).toBe(false);
+  // Every other plate and still starts hidden.
+  const others = await page.$$eval(MOVERS, (els) => els.map((e) => getComputedStyle(e).opacity));
+  expect(others.length).toBeGreaterThan(10);
+  expect(new Set(others)).toEqual(new Set(['0']));
+});
+
+test('with the module running, the hero plate is never observed, animated or transitioned', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  expect(await page.evaluate(() => [...document.documentElement.classList])).toEqual(['mo', 'ok']);
+  const hero = await heroLook(page);
+  expect(new Set(hero.shown)).toEqual(new Set(['1 none 0']));
+  expect(hero.plateTransition).toBe('0s');
+  expect(await page.$eval('.cap-lead', (e) => e.classList.contains('in')), 'hero never marked in').toBe(false);
+  // The next plate still enters with its motion.
+  const next = page.locator('.cap').nth(1);
+  await next.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }));
+  await expect(next).toHaveClass(/\bin\b/);
+  expect(await next.evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0.45s, 0.45s');
 });
 
 test('the enter motion uses no scroll-driven timelines', async ({ page }) => {
@@ -365,7 +420,7 @@ for (const [name, options] of [
     const page = await context.newPage();
     await page.goto('./', { waitUntil: 'networkidle' });
     expect(await page.evaluate(() => document.documentElement.classList.contains('mo'))).toBe(false);
-    const all = await page.$$eval(MOVERS, (els) => els.map((e) => [getComputedStyle(e).opacity, getComputedStyle(e).transform, e.getAnimations().length].join(' ')));
+    const all = await page.$$eval(ALL, (els) => els.map((e) => [getComputedStyle(e).opacity, getComputedStyle(e).transform, e.getAnimations().length].join(' ')));
     expect(all.length).toBeGreaterThan(10);
     expect(new Set(all)).toEqual(new Set(['1 none 0']));
     await context.close();
