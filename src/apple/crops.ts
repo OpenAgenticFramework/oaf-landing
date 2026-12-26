@@ -13,10 +13,10 @@ export interface ShotPlan {
 }
 
 export const shots: Record<string, ShotPlan> = {
-  top: { capture: 'home', wide: [31, 11, 85.5, 47.5], narrow: [3, 27.5, 97, 74] },
-  describe: { capture: 'assistant-describe', wide: [28, 12, 72, 62], narrow: [2, 19.5, 98, 63] },
+  top: { capture: 'home', wide: null, narrow: [3, 27.5, 97, 74] },
+  describe: { capture: 'assistant-describe', wide: [28, 12, 72, 62], narrow: [2, 19.5, 98, 62.4] },
   shape: { capture: 'agent-model-tools', wide: [23, 24, 53, 75], narrow: [3, 46, 97, 86] },
-  change: { capture: 'model-picker', wide: [69.5, 30, 99.5, 88], narrow: [8, 29.6, 92, 66.2] },
+  change: { capture: 'model-picker', wide: [69.5, 30, 99.5, 88], narrow: [9.3, 30.4, 91.4, 66.2] },
   local: { capture: 'providers', wide: null, narrow: [3, 29, 97, 53] },
   trace: { capture: 'run-trace', wide: null, narrow: [3, 55.5, 97, 100] },
 };
