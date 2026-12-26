@@ -1,18 +1,15 @@
 ---
 // One route for every page in every locale. The composition layer: it reads the content store,
-// renders each section's body, plans the stage from the page's scenes (src/scene/stage.ts) and
+// renders each section's body as a chapter of the proposal layout (src/apple/) and
 // hands typed props to the components.
 import { getCollection, getEntry, getEntries, render } from 'astro:content';
 import { getImage } from 'astro:assets';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import Base from '../layouts/Base.astro';
-import Stage from '../components/stage/Stage.astro';
-import StageStyles from '../components/stage/StageStyles.astro';
-import { sectionComponents } from '../components/registry';
+import Page from '../apple/Page.astro';
+import ChapterView from '../apple/Chapter.astro';
 import { defaultLocale, isLocale } from '../i18n/config';
 import { makeT } from '../i18n/strings';
-import { planStage } from '../scene/stage';
 import type { CaptureFile, CaptureView, Chapter } from '../components/types';
 
 export async function getStaticPaths() {
@@ -101,30 +98,18 @@ for (const s of scenes) {
   }
 }
 
-const plan = planStage(
-  scenes.map((s) => ({ id: s.anchor, length: s.length, stage: s.stage })),
-  (id) => Boolean(captures.get(id)?.narrowLight),
-);
-// Only captures the page uses get CSS variables (and can be downloaded).
-const usedIds = new Set([
-  ...plan.shots.map((s) => s.capture),
-  ...scenes.flatMap((s) => (s.still ? [s.still.capture, ...s.still.insets] : [])),
-]);
 const chapters: Chapter[] = scenes.map((s) => ({ anchor: s.anchor, name: s.chapter, length: s.length }));
 ---
 
-<Base locale={locale} title={page.data.title} description={page.data.description} site={site.data} t={t} chapters={chapters}>
-  <StageStyles slot="head" plan={plan} captures={captureList.filter((c) => usedIds.has(c.id))} />
-  <Stage slot="stage" plan={plan} screenUrl={site.data.screenUrl} />
+<Page locale={locale} title={page.data.title} description={page.data.description} site={site.data} t={t} chapters={chapters}>
   {
     sections.map((s) => {
-      const Section = sectionComponents[s.data.kind];
       const Content = s.Content;
       return (
-        <Section data={s.data} locale={locale} t={t} lead={s.lead} last={s.last} captures={captures}>
+        <ChapterView data={s.data} locale={locale} t={t} lead={s.lead} captures={captures}>
           <Content />
-        </Section>
+        </ChapterView>
       );
     })
   }
-</Base>
+</Page>

@@ -1,0 +1,103 @@
+---
+// One chapter: chapter name, heading, body, then its picture, diagram or install block. The copy
+// comes from the chapter's markdown file. The first chapter is the hero: its text sits on the theme
+// green card.
+import type { CaptureView, SectionOf } from '../components/types';
+import type { Translate } from '../i18n/strings';
+import type { Locale } from '../i18n/config';
+import { resolveHref } from '../i18n/urls';
+import Shot from './Shot.astro';
+import Flow from './Flow.astro';
+import { shots } from './crops';
+
+interface Props {
+  data: SectionOf<'scene'>;
+  locale: Locale;
+  t: Translate;
+  lead: boolean;
+  captures: ReadonlyMap<string, CaptureView>;
+}
+
+const { data, locale, t, lead, captures } = Astro.props;
+const href = (h: string) => resolveHref(locale, h);
+const plan = shots[data.anchor];
+const capture = plan ? captures.get(plan.capture) : undefined;
+if (plan && !capture) throw new Error(`chapter "${data.anchor}" uses capture "${plan.capture}", which does not exist`);
+const kind = data.commands.length ? 'code' : capture ? 'shot' : data.diagram ? 'dg' : 'text';
+const H = lead ? 'h1' : 'h2';
+const headingId = `${data.anchor}-h`;
+const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
+---
+
+<section id={data.anchor} class:list={['ch', `ch-${kind}`, lead && 'ch-hero']} aria-labelledby={headingId}>
+  <div class="ch-in">
+    <div class="ch-text rv">
+      {!lead && <p class="eyebrow">{data.chapter}</p>}
+      <H id={headingId}>{data.title}</H>
+      <div class="body"><slot /></div>
+      {
+        data.fine && (
+          <p class="fine">
+            {data.fine.text}
+            {data.fine.link && (
+              <>
+                {' '}
+                <a href={href(data.fine.link.href)}>{data.fine.link.label}</a>
+              </>
+            )}
+          </p>
+        )
+      }
+      {
+        data.ctas.length > 0 && (
+          <div class="ctas">
+            {data.ctas.map((c) => (
+              <a class={`cta cta-${c.variant}`} href={href(c.href)}>
+                {c.label}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </div>
+    {
+      kind === 'shot' && plan && capture && (
+        <div class="ch-vis rv">
+          <Shot plan={plan} capture={capture} />
+        </div>
+      )
+    }
+    {
+      kind === 'dg' && data.diagram && (
+        <div class="ch-vis rv">
+          <Flow diagram={data.diagram} />
+        </div>
+      )
+    }
+    {
+      kind === 'code' && (
+        <div class="ch-vis rv">
+          <div class="code">
+            <div class="code-bar">
+              <span>{t('code.label')}</span>
+              <button
+                class="copy"
+                type="button"
+                data-copy
+                data-label-copy={t('code.copy')}
+                data-label-copied={t('code.copied')}
+                data-label-failed={t('code.copyFailed')}
+                aria-label={t('code.copyLabel', { count: String(data.commands.length) })}
+              >
+                {t('code.copy')}
+              </button>
+            </div>
+            <pre><code>{data.commands.map((c) => <span class="ln">{parts(c).map((p, i) => (i > 0 ? <><wbr />{p}</> : p))}</span>)}</code></pre>
+            <span class="sr-only" aria-live="polite" data-copy-status />
+          </div>
+          {data.commandsNote && <p class="fine">{data.commandsNote}</p>}
+        </div>
+      )
+    }
+  </div>
+</section>

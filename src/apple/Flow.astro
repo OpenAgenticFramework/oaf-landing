@@ -1,0 +1,46 @@
+---
+// A diagram drawn in HTML: nodes, groups and edges in data-flow order. It reflows: the main chain
+// runs left to right on wide screens and top to bottom on phones, and every edge follows the
+// direction of its row or column. Edges are dashes that travel source to target (transform only)
+// with a fixed arrowhead, so the direction stays visible when motion is off.
+import type { DiagramData } from '../components/types';
+import FlowItems from './FlowItems.astro';
+import type { Entry } from './flow';
+
+interface Props {
+  diagram: DiagramData;
+}
+
+const { diagram } = Astro.props;
+let n = 0;
+type Item = DiagramData['items'][number];
+type Child = Extract<Item, { kind: 'group' }>['items'][number];
+const annotate = (items: (Item | Child)[], chain: boolean): Entry[] =>
+  items.flatMap((it, k): Entry[] => {
+    const edge: Entry[] = chain && k > 0 ? [{ type: 'edge', i: n++ }] : [];
+    if (it.kind === 'node') return [...edge, { type: 'node', i: n++, node: it }];
+    const g = it;
+    return [
+      ...edge,
+      {
+        type: 'group',
+        label: g.label,
+        direction: g.direction,
+        narrow: g.narrow,
+        framed: g.framed,
+        par: !g.chain,
+        children: annotate(g.items, g.chain),
+      },
+    ];
+  });
+const entries = annotate(diagram.items, true);
+// A chain with a "beside" group lines up on that group's last node (see apple.css, .dg-end).
+const end = diagram.items.some((it) => it.kind === 'group' && it.narrow === 'beside');
+---
+
+<figure class:list={['dg', end && 'dg-end']} role="img" aria-label={diagram.label}>
+  <div class="chain" aria-hidden="true">
+    <FlowItems entries={entries} />
+  </div>
+  {diagram.note && <figcaption class="dg-note" aria-hidden="true">{diagram.note}</figcaption>}
+</figure>

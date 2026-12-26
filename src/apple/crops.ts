@@ -1,0 +1,33 @@
+// Which picture each chapter shows, and the window of the capture it shows.
+// Boxes are [left, top, right, bottom] in % of the capture. `narrow` crops the phone capture
+// (390 x 844 CSS px), shown at about its own size, so its text reads as it does in the app.
+// `wide` crops the desktop capture (1440 x 900). A chapter with a diagram shows no capture.
+export type Box = [number, number, number, number];
+
+export interface ShotPlan {
+  capture: string;
+  /** Desktop window; null when the desktop row is too wide to read at the column's size, so wide
+   * screens also show the phone window (at most about its own size). */
+  wide: Box | null;
+  narrow: Box;
+}
+
+export const shots: Record<string, ShotPlan> = {
+  top: { capture: 'home', wide: [31, 12, 83, 47], narrow: [3, 27.5, 97, 74] },
+  describe: { capture: 'assistant-describe', wide: [28, 12, 72, 62], narrow: [2, 19.5, 98, 64] },
+  shape: { capture: 'agent-model-tools', wide: [23, 24, 53, 75], narrow: [3, 46, 97, 84] },
+  change: { capture: 'model-picker', wide: [69.5, 30, 99.5, 88], narrow: [1, 28, 99, 70] },
+  local: { capture: 'providers', wide: null, narrow: [3, 29, 97, 53] },
+  trace: { capture: 'run-trace', wide: null, narrow: [3, 55.5, 97, 100] },
+};
+
+/** Inline style that shows `box` of an image inside a frame with the box's aspect ratio. */
+export function cropStyle(box: Box, w: number, h: number) {
+  const [l, t, r, b] = box;
+  const bw = r - l;
+  const bh = b - t;
+  return {
+    frame: `aspect-ratio: ${((bw * w) / (bh * h)).toFixed(4)}`,
+    img: `width: ${((100 / bw) * 100).toFixed(3)}%; left: ${((-l / bw) * 100).toFixed(3)}%; top: ${((-t / bh) * 100).toFixed(3)}%`,
+  };
+}

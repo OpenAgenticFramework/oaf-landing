@@ -1,0 +1,40 @@
+---
+// One product picture: a window of a real capture. Phones get the phone capture at about its own
+// size (its UI text reads as in the app); wider screens get the desktop capture. Light and dark
+// files sit side by side and CSS shows the one for the theme; lazy images that are not shown are
+// not downloaded. Width and height give each image its box before it loads: a lazy image with no
+// box never enters the screen and never loads.
+import type { CaptureView } from '../components/types';
+import { cropStyle, type ShotPlan } from './crops';
+
+interface Props {
+  plan: ShotPlan;
+  capture: CaptureView;
+}
+
+const { plan, capture } = Astro.props;
+const wide = plan.wide && cropStyle(plan.wide, 1440, 900);
+const narrow = cropStyle(plan.narrow, 390, 844);
+const nl = capture.narrowLight;
+const nd = capture.narrowDark;
+const pick = (f: { base: string; large?: string }) => f.large ?? f.base;
+---
+
+<figure class="shot">
+  {
+    wide && (
+      <div class="crop crop-w" style={wide.frame}>
+        <img class="th-l" src={capture.light.base} alt={capture.alt} width="1440" height="900" style={wide.img} loading="lazy" decoding="async" />
+        <img class="th-d" src={capture.dark.base} alt={capture.alt} width="1440" height="900" style={wide.img} loading="lazy" decoding="async" />
+      </div>
+    )
+  }
+  {
+    nl && nd && (
+      <div class:list={['crop', 'crop-n', !wide && 'crop-both']} style={narrow.frame}>
+        <img class="th-l" src={pick(nl)} alt={capture.alt} width="390" height="844" style={narrow.img} loading="lazy" decoding="async" />
+        <img class="th-d" src={pick(nd)} alt={capture.alt} width="390" height="844" style={narrow.img} loading="lazy" decoding="async" />
+      </div>
+    )
+  }
+</figure>

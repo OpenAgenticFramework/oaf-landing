@@ -1,0 +1,1260 @@
+/*
+ * Proposal "apple": one quiet page for phone and desktop. Reads tokens.css (semantic and component
+ * layers). Phone layout up to 760 px; wide layout from 761 px.
+ * Type follows the iOS text styles on phones (Large Title 34, Title 1 28, Body 17, Subhead 15,
+ * Footnote 13) and scales up on wide screens. No boxed text, no full-width rules: groups are made
+ * with space; pictures and diagram nodes are the only surfaces.
+ */
+:root {
+  --a-gutter: clamp(16px, 4vw, 48px);
+  --a-max: 1200px;
+  --a-bar: 56px;
+  --a-radius: 22px;
+  --a-radius-sm: 14px;
+  --a-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --a-hair: color-mix(in oklab, var(--oaf-color-fg) 12%, transparent);
+  --a-lift: 0 1px 2px color-mix(in oklab, var(--oaf-color-fg) 8%, transparent), 0 10px 30px -14px color-mix(in oklab, var(--oaf-color-fg) 28%, transparent);
+  --a-tint: color-mix(in oklab, var(--oaf-color-accent) 12%, var(--oaf-color-bg-surface));
+  --a-edge: var(--oaf-color-fg-muted);
+  --a-gap: clamp(72px, 9vw, 152px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--a-bar) + 8px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.rm) {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--oaf-color-bg-page);
+  color: var(--oaf-color-fg);
+  font: 400 1.0625rem / 1.5 var(--oaf-font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+}
+
+a {
+  color: var(--oaf-color-accent);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--oaf-color-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  top: -4rem;
+  left: 16px;
+  z-index: 60;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--oaf-color-accent);
+  color: var(--oaf-color-fg-on-accent);
+  font-weight: 700;
+}
+
+.skip:focus {
+  top: 8px;
+}
+
+/* Theme pictures: the light file in light, the dark file in dark. */
+.th-d {
+  display: none;
+}
+
+:root[data-theme='dark'] .th-l {
+  display: none;
+}
+
+:root[data-theme='dark'] .th-d {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .th-l {
+    display: none;
+  }
+
+  :root:not([data-theme]) .th-d {
+    display: block;
+  }
+}
+
+/* ---------- bar ---------- */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--oaf-color-bg-page);
+  padding-top: env(safe-area-inset-top);
+}
+
+.bar-in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(var(--a-max) + 2 * var(--a-gutter));
+  height: var(--a-bar);
+  margin: 0 auto;
+  padding: 0 max(var(--a-gutter), env(safe-area-inset-right)) 0 max(var(--a-gutter), env(safe-area-inset-left));
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--oaf-color-fg);
+  font-weight: 800;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand .long {
+  display: none;
+}
+
+.chapnav {
+  display: none;
+}
+
+.chapnav ol {
+  display: flex;
+  gap: 2px;
+}
+
+.chapnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 9px;
+  border-radius: 10px;
+  color: var(--oaf-color-fg-subtle);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chapnav a:hover {
+  color: var(--oaf-color-fg);
+}
+
+.chapnav a[aria-current] {
+  color: var(--oaf-color-fg);
+  font-weight: 700;
+}
+
+.acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--oaf-color-fg);
+  cursor: pointer;
+  list-style: none;
+}
+
+.icon-btn::-webkit-details-marker {
+  display: none;
+}
+
+.icon-btn:hover {
+  background: var(--oaf-color-bg-subtle);
+}
+
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-btn {
+  display: none;
+}
+
+[data-to='dark'] .i-light,
+[data-to='light'] .i-dark {
+  display: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--oaf-color-accent);
+  color: var(--oaf-color-fg-on-accent);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.pill:hover {
+  background: var(--oaf-color-accent-hover);
+}
+
+.menu {
+  position: relative;
+}
+
+.sheet {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(300px, calc(100vw - 24px));
+  padding: 6px 0;
+  border-radius: 18px;
+  background: var(--oaf-color-bg-surface);
+  box-shadow: 0 0 0 1px var(--a-hair), 0 24px 48px -16px rgb(0 0 0 / 0.35);
+}
+
+.sheet li + li a,
+.sheet-theme {
+  border-top: 1px solid var(--a-hair);
+}
+
+.sheet li,
+.sheet-theme {
+  margin: 0 16px;
+}
+
+.sheet a,
+.sheet-theme {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 32px);
+  min-height: 48px;
+  color: var(--oaf-color-fg);
+  font: 400 1.0625rem / 1.3 var(--oaf-font-text);
+  text-decoration: none;
+}
+
+.sheet a {
+  width: 100%;
+}
+
+.sheet a[aria-current] {
+  font-weight: 700;
+}
+
+.sheet a[aria-current]::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--oaf-color-accent);
+}
+
+.sheet-theme {
+  padding: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: none;
+  color: var(--oaf-color-accent);
+  cursor: pointer;
+}
+
+/* ---------- chapters ---------- */
+.ch {
+  padding: calc(var(--a-gap) / 2) 0;
+}
+
+.ch-in {
+  max-width: calc(var(--a-max) + 2 * var(--a-gutter));
+  margin: 0 auto;
+  padding: 0 var(--a-gutter);
+}
+
+.ch-text {
+  max-width: 34rem;
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  color: var(--oaf-color-accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+h1 {
+  font: 800 clamp(2.125rem, 1.5rem + 2.6vw, 4rem) / 1.06 var(--oaf-font-display);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+h2 {
+  font: 800 clamp(1.75rem, 1.3rem + 1.9vw, 3rem) / 1.1 var(--oaf-font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.body {
+  margin-top: 14px;
+  color: var(--oaf-color-fg-muted);
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.body p + p {
+  margin-top: 0.8em;
+}
+
+.fine {
+  margin-top: 14px;
+  color: var(--oaf-color-fg-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.ch-vis {
+  margin-top: 28px;
+}
+
+/* Pictures: a window of a real capture, on a quiet lifted surface. */
+.shot {
+  margin: 0;
+}
+
+.crop {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--a-radius);
+  background: var(--oaf-color-bg-surface);
+  box-shadow: 0 0 0 1px var(--a-hair), var(--a-lift);
+}
+
+.crop img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.crop-n {
+  display: none;
+}
+
+/* Wide screens showing a phone window: about its own size, centred in the column. */
+.crop-both {
+  display: block;
+  max-width: 25rem;
+  margin: 0 auto;
+}
+
+/* ---------- hero ---------- */
+.ch-hero {
+  padding-top: 8px;
+}
+
+.ch-hero .ch-text {
+  max-width: none;
+  padding: 28px 24px 26px;
+  border-radius: 28px;
+  background: var(--oaf-scene-hero-bg);
+  color: var(--oaf-scene-hero-fg);
+}
+
+.ch-hero .body,
+.ch-hero .fine {
+  color: var(--oaf-scene-hero-fg);
+}
+
+.ch-hero .fine {
+  opacity: 0.92;
+}
+
+.ch-hero a:not(.cta) {
+  color: inherit;
+}
+
+.ch-hero :focus-visible {
+  outline-color: var(--oaf-scene-hero-fg);
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 22px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+
+.cta-primary {
+  background: var(--oaf-scene-hero-fg);
+  color: var(--oaf-scene-hero-bg);
+}
+
+.cta-secondary {
+  background: color-mix(in oklab, var(--oaf-scene-hero-fg) 16%, transparent);
+  color: var(--oaf-scene-hero-fg);
+}
+
+.cta-text {
+  padding: 0 6px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.ch:not(.ch-hero) .cta-text {
+  min-height: 44px;
+  margin-left: -6px;
+  color: var(--oaf-color-accent);
+}
+
+/* ---------- diagrams ---------- */
+.dg {
+  margin: 0;
+  --nh: 76px;
+  --gp: 14px;
+}
+
+.chain,
+.grp-items {
+  display: flex;
+  align-items: center;
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--nh);
+  padding: 12px 16px;
+  border-radius: var(--a-radius-sm);
+  background: var(--oaf-color-bg-surface);
+  box-shadow: 0 0 0 1px var(--a-hair), var(--a-lift);
+  text-align: center;
+}
+
+.node.key {
+  background: var(--a-tint);
+  box-shadow: 0 0 0 2px var(--oaf-color-accent), var(--a-lift);
+}
+
+.n-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.n-sub {
+  color: var(--oaf-color-fg-subtle);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.cycle {
+  display: grid;
+  color: var(--oaf-color-accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.cycle span {
+  grid-area: 1 / 1;
+  animation: cyc 9s infinite;
+}
+
+.cycle span:nth-child(2) {
+  animation-delay: -6s;
+}
+
+.cycle span:nth-child(3) {
+  animation-delay: -3s;
+}
+
+.cycle span:nth-child(4) {
+  display: none;
+}
+
+@keyframes cyc {
+  0%,
+  30% {
+    opacity: 1;
+  }
+
+  33.4%,
+  96.6% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+.runs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.runs i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--oaf-color-accent);
+  animation: run 4.2s var(--a-ease) infinite;
+}
+
+.runs i:nth-child(2) {
+  animation-delay: 0.7s;
+}
+
+.runs i:nth-child(3) {
+  animation-delay: 1.4s;
+}
+
+/* A run starts in its own box, works, and is thrown away. */
+@keyframes run {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  12%,
+  62% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.grp.framed {
+  padding: 10px var(--gp) var(--gp);
+  border-radius: calc(var(--a-radius-sm) + 8px);
+  background: var(--oaf-color-bg-subtle);
+}
+
+.grp-label {
+  margin-bottom: 10px;
+  color: var(--oaf-color-fg-subtle);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.par > .grp-items {
+  gap: 10px;
+}
+
+.dg-note {
+  margin-top: 18px;
+  color: var(--oaf-color-fg-subtle);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Edges: a track that clips a band of dashes; the band moves source to target. */
+.edge {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  color: var(--a-edge);
+}
+
+.dash {
+  position: absolute;
+  background: repeating-linear-gradient(var(--dir), currentColor 0 6px, transparent 6px 12px);
+  animation: var(--flow) 0.9s linear infinite;
+}
+
+.edge::after {
+  content: '';
+  position: absolute;
+  border: 6px solid transparent;
+}
+
+/* Horizontal edge (in a row): dashes move right, arrowhead at the right. */
+.h-edge,
+.dash-h {
+  --dir: 90deg;
+}
+
+@keyframes flow-x {
+  from {
+    transform: translateX(-12px);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes flow-y {
+  from {
+    transform: translateY(-12px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Row and column contexts, phone first: the chain is a column. */
+.chain {
+  flex-direction: column;
+}
+
+.chain > .edge,
+.n-stack > .grp-items > .edge {
+  --dir: 180deg;
+  --flow: flow-y;
+  --from: scaleY(0);
+  width: 14px;
+  height: 40px;
+  transform-origin: 50% 0;
+}
+
+.chain > .edge .dash,
+.n-stack > .grp-items > .edge .dash {
+  left: 6px;
+  width: 2px;
+  top: -12px;
+  bottom: 9px;
+}
+
+.chain > .edge::after,
+.n-stack > .grp-items > .edge::after {
+  left: 1px;
+  bottom: -3px;
+  border-top: 9px solid currentColor;
+}
+
+.n-stack > .grp-items {
+  flex-direction: column;
+}
+
+.n-beside > .grp-items,
+.par > .grp-items {
+  flex-direction: row;
+}
+
+.n-beside > .grp-items > .edge {
+  --dir: 90deg;
+  --flow: flow-x;
+  --from: scaleX(0);
+  width: 34px;
+  height: 14px;
+  transform-origin: 0 50%;
+}
+
+.n-beside > .grp-items > .edge .dash {
+  top: 6px;
+  height: 2px;
+  left: -12px;
+  right: 9px;
+}
+
+.n-beside > .grp-items > .edge::after {
+  top: 1px;
+  right: -3px;
+  border-left: 9px solid currentColor;
+}
+
+.chain > .node {
+  width: min(100%, 17rem);
+}
+
+.chain > .grp {
+  width: 100%;
+}
+
+.n-stack .grp-items > .node {
+  width: min(100%, 17rem);
+}
+
+.par {
+  width: 100%;
+}
+
+.par .node {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding: 10px 6px;
+}
+
+.par .n-title {
+  font-size: 0.9375rem;
+}
+
+/* A chain with a "beside" group (Why): the spine runs through that group's last node. */
+.dg-end .chain {
+  align-items: flex-end;
+}
+
+.dg-end .chain > .node {
+  width: 100%;
+}
+
+.dg-end .chain > .edge {
+  margin-right: calc(var(--gp) + 5.75rem - 7px);
+}
+
+.dg-end .n-beside .grp-items > .node:last-child {
+  flex: none;
+  width: 11.5rem;
+}
+
+.dg-end .n-beside .grp-items > .node:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 8px;
+}
+
+.ws .runs {
+  min-height: 14px;
+}
+
+/* ---------- install ---------- */
+.code {
+  overflow: hidden;
+  border-radius: var(--a-radius-sm);
+  background: var(--oaf-color-code-bg);
+  color: var(--oaf-color-code-fg);
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 4px 18px;
+  color: color-mix(in oklab, var(--oaf-color-code-fg) 78%, var(--oaf-color-code-bg));
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.copy {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--oaf-color-code-fg);
+  font: 700 0.9375rem / 1 var(--oaf-font-text);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: color-mix(in oklab, var(--oaf-color-code-fg) 12%, transparent);
+}
+
+.code pre {
+  margin: 0;
+  padding: 4px 18px 18px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  font: 400 0.9375rem / 1.55 var(--oaf-font-mono);
+}
+
+.code .ln {
+  display: block;
+  padding-left: 1.6em;
+  text-indent: -1.6em;
+}
+
+.code .ln::before {
+  content: '$ ';
+  color: color-mix(in oklab, var(--oaf-color-code-fg) 60%, var(--oaf-color-code-bg));
+}
+
+.ch-code .ch-vis .fine {
+  margin-top: 12px;
+}
+
+/* ---------- footer ---------- */
+.foot {
+  max-width: calc(var(--a-max) + 2 * var(--a-gutter));
+  margin: 0 auto;
+  padding: 24px var(--a-gutter) calc(40px + env(safe-area-inset-bottom));
+  color: var(--oaf-color-fg-subtle);
+  font-size: 0.9375rem;
+}
+
+.foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-left: -10px;
+}
+
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--oaf-color-fg-muted);
+  text-decoration: none;
+}
+
+.foot a:hover {
+  color: var(--oaf-color-fg);
+  text-decoration: underline;
+}
+
+.foot p {
+  margin-top: 8px;
+}
+
+/* ---------- phones (up to 760 px) ---------- */
+@media (max-width: 760px) {
+  .crop-w {
+    display: none;
+  }
+
+  .crop-n {
+    display: block;
+  }
+
+  .ch-hero .ch-in {
+    padding: 0 12px;
+  }
+
+  .ch-hero .ch-vis {
+    padding: 0 4px;
+  }
+
+  .ch-hero .ctas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ch-hero .cta-text {
+    align-self: center;
+    min-height: 44px;
+  }
+
+  .dg {
+    max-width: 28rem;
+    margin: 0 auto;
+  }
+}
+
+/* ---------- wide (761 px and up) ---------- */
+@media (min-width: 761px) {
+  :root {
+    --a-bar: 60px;
+  }
+
+  .theme-btn {
+    display: inline-grid;
+  }
+
+  .ch-shot .ch-in,
+  .ch-code .ch-in {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 80px);
+    align-items: center;
+  }
+
+  .ch-shot .ch-vis,
+  .ch-code .ch-vis {
+    margin-top: 0;
+  }
+
+  .ch-dg .ch-vis {
+    margin-top: 48px;
+  }
+
+  .ch-hero .ch-in {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: center;
+    padding: clamp(32px, 4vw, 64px);
+    border-radius: 36px;
+    background: var(--oaf-scene-hero-bg);
+    max-width: calc(var(--a-max) + 2 * var(--a-gutter) - 32px);
+    margin: 0 auto;
+  }
+
+  .ch-hero .ch-text {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .ch-hero .ch-vis {
+    margin-top: 0;
+  }
+
+  .ch-hero .crop {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.5);
+  }
+
+  /* Diagrams: the chain runs left to right. */
+  .dg {
+    --nh: 84px;
+    --gp: 16px;
+  }
+
+  .chain {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .chain > .edge,
+  .n-stack > .grp-items > .edge,
+  .w-row > .grp-items > .edge {
+    --dir: 90deg;
+    --flow: flow-x;
+    --from: scaleX(0);
+    width: 56px;
+    height: 14px;
+    transform-origin: 0 50%;
+  }
+
+  .chain > .edge .dash,
+  .n-stack > .grp-items > .edge .dash,
+  .w-row > .grp-items > .edge .dash {
+    top: 6px;
+    left: -12px;
+    right: 9px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+
+  .chain > .edge::after,
+  .n-stack > .grp-items > .edge::after,
+  .w-row > .grp-items > .edge::after {
+    top: 1px;
+    left: auto;
+    right: -3px;
+    bottom: auto;
+    border-top: 6px solid transparent;
+    border-left: 9px solid currentColor;
+  }
+
+  .w-row > .grp-items {
+    flex-direction: row;
+  }
+
+  .w-column > .grp-items {
+    flex-direction: column;
+  }
+
+  .w-column > .grp-items > .edge {
+    --dir: 180deg;
+    --flow: flow-y;
+    --from: scaleY(0);
+    width: 14px;
+    height: 34px;
+    transform-origin: 50% 0;
+  }
+
+  .w-column > .grp-items > .edge .dash {
+    top: -12px;
+    bottom: 9px;
+    left: 6px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .w-column > .grp-items > .edge::after {
+    top: auto;
+    right: auto;
+    left: 1px;
+    bottom: -3px;
+    border-left: 6px solid transparent;
+    border-top: 9px solid currentColor;
+  }
+
+  .chain > .node,
+  .n-stack .grp-items > .node,
+  .grp-items > .node {
+    width: 11.5rem;
+    flex: none;
+  }
+
+  .chain > .grp {
+    width: auto;
+  }
+
+  .par {
+    width: 13rem;
+  }
+
+  .par > .grp-items {
+    flex-direction: column;
+  }
+
+  .par .node {
+    width: 100%;
+    flex: none;
+    min-height: 0;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+  }
+
+  .par .runs {
+    margin-top: 0;
+  }
+
+  /* Why: the chain lines up on the bottom node of the install (OAF); vault feeds it from above. */
+  .dg-end .chain {
+    align-items: flex-end;
+  }
+
+  .dg-end .chain > .node {
+    width: 11.5rem;
+    margin: 0 0 var(--gp);
+  }
+
+  .dg-end .chain > .edge {
+    height: var(--nh);
+    margin: 0 0 var(--gp);
+  }
+
+  .dg-end .chain > .edge .dash {
+    top: calc(var(--nh) / 2 - 1px);
+  }
+
+  .dg-end .chain > .edge::after {
+    top: calc(var(--nh) / 2 - 6px);
+  }
+
+  .dg-end .grp-items > .node,
+  .dg-end .n-beside .grp-items > .node:first-child,
+  .dg-end .n-beside .grp-items > .node:last-child {
+    width: 11.5rem;
+    flex: none;
+    padding: 12px 16px;
+  }
+
+  .dg-end .n-beside > .grp-items {
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1099px) {
+  .menu {
+    display: block;
+  }
+}
+
+@media (min-width: 1100px) {
+  .chapnav {
+    display: block;
+  }
+
+  .menu {
+    display: none;
+  }
+}
+
+@media (min-width: 1360px) {
+  .brand .long {
+    display: inline;
+  }
+
+  .brand .short {
+    display: none;
+  }
+}
+
+/* ---------- motion: entrances (class js from the head script, class in from the observer) ---------- */
+.js .rv:not(.in) {
+  opacity: 0;
+}
+
+.js .rv.in {
+  animation: rise 0.7s var(--a-ease) both;
+}
+
+.js .rv:not(.in) .seq {
+  opacity: 0;
+}
+
+.js .rv.in .seq {
+  animation: pop 0.5s var(--a-ease) both;
+  animation-delay: calc(0.15s + var(--i) * 0.11s);
+}
+
+.js .rv.in .edge.seq {
+  animation-name: draw;
+  animation-duration: 0.4s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw {
+  from {
+    opacity: 0;
+    transform: var(--from);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Safety net: if the page script never runs to its end (no class ok), show everything after 2.5 s. */
+.js:not(.ok) .rv,
+.js:not(.ok) .rv .seq {
+  animation: show 0.4s 2.5s both;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Loops run only while their chapter is on screen. */
+.js .ch:not(.on) :is(.dash, .cycle span, .runs i) {
+  animation-play-state: paused;
+}
+
+/* ---------- reduced motion: final states, no loops; arrowheads and dashes keep the direction ---------- */
+.rm .dash,
+.rm .runs i {
+  animation: none;
+}
+
+.rm .cycle {
+  display: block;
+}
+
+.rm .cycle span {
+  animation: none;
+}
+
+.rm .cycle span + span::before {
+  content: ', ';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash,
+  .runs i,
+  .cycle span {
+    animation: none;
+  }
+
+  .cycle {
+    display: block;
+  }
+
+  .cycle span + span::before {
+    content: ', ';
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
