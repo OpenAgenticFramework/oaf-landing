@@ -56,11 +56,12 @@ const { chapters, label } = Astro.props;
   );
   for (const s of document.querySelectorAll('.scene')) io.observe(s);
   // Touch WebKit's static path (class mo, head script): mark each caption plate and still once it
-  // first enters the screen; story.css fades it in. Marked once, so it never plays again.
+  // first enters the screen; story.css fades it in. Marked once, so it never plays again. The hero
+  // plate (.cap-lead) shows at once and is not observed.
   const seen = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) e.target.classList.add('in');
   });
-  for (const m of document.querySelectorAll('.mo .cap, .mo .still')) seen.observe(m);
+  for (const m of document.querySelectorAll('.mo .cap:not(.cap-lead), .mo .still')) seen.observe(m);
   // Ready: cancels the safety net that shows everything if this script never gets this far.
   root.classList.add('ok');
   // Back and Forward restore their scroll position at once (base.css): a smooth restore still under
