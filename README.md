@@ -31,8 +31,16 @@ Astro telemetry is turned off in every script (`ASTRO_TELEMETRY_DISABLED=1`).
 
 ```sh
 pnpm checks     # astro check, boundaries, copy rules, build, internal links
-pnpm smoke      # Playwright: smoke, repaint at rest, install block, nav, captures, polish, against dist/ (build first)
+pnpm smoke      # Playwright in Chromium: smoke, repaint at rest, install block, nav, captures, polish, against dist/ (build first)
+pnpm smoke:webkit  # the same specs in desktop WebKit, plus the phone spec as an iPhone 12
 ```
+
+Playwright projects: `chromium` and `webkit-desktop` run every spec but the phone one;
+`webkit` (Playwright's iPhone 12: touch, DPR 3, mobile Safari user agent) runs only
+`tests/phone-webkit.spec.ts`. A test that needs Chromium-only tooling (the DevTools protocol,
+clipboard permissions) or that WebKit on Linux cannot measure skips itself on WebKit, with the
+reason in the test. Playwright's WebKit is not iOS Safari: no touch scrolling, no collapsing
+toolbar, no GPU.
 
 | Check | Catches |
 |---|---|
@@ -49,6 +57,7 @@ pnpm smoke      # Playwright: smoke, repaint at rest, install block, nav, captur
 | `tests/nav.spec.ts` | chapter links (header and phone menu): each href is its scene's `#anchor` under the base path; click, scroll both ways, back/forward and load with each `#hash` mark the scene on screen once the scroll is at rest (cinematic, fallback, reduced motion), and a hash load does not play the chapters before it; Back jumps at once even with the pointer on a link, Forward right after it lands its scene, and links still scroll smoothly after a history step; the active link is the marker with text at 4.5:1 or more in light and dark; no link borders; the focus ring shows and is not clipped |
 | `tests/captures.spec.ts` | capture files per screen: phones at DPR 3 get at least 2.5 device px per CSS px of a phone capture and DPR 2 phones the 780 px file; a 2560 px screen gets the 2880 px wide file and a 1280 px screen at DPR 1 the 2160 px one; one file per capture and theme, and a phone never downloads the wide file of a capture that has a phone file |
 | `tests/polish.spec.ts` | no video slot mark (dashed tag, play sign, "Video slot" text) in the build or on screen in any path; no font preload (Firefox leaves it unused on a reload); touch screens at 1200x800, 1280x800 and 1366x1024 get the compact header with every target 44 px or more, a mouse at 1280x800 keeps the full scrubber; Tab from the opening to a link far down lands at once, also with the pointer resting on a chapter link; a click on a chapter link still scrolls smoothly, also right after Tab |
+| `tests/phone-webkit.spec.ts` | iPhone 12 in WebKit: loads without errors, no sideways scroll at any scene; the Chapters menu reaches every scene (tap) with its plate heading readable under the header; Back and Forward; Copy and the theme button answer a tap |
 | `tests/stage-fit.spec.ts` | camera zooms keep at least 0.88 source px per device px at 2560x1440 and at DPR 2.6 (768x1024, 844x390), 0.75 at 1440x900 DPR 2, unless the capture file itself is too small, and each of these measures at least one shot and a push-in; the closest zoom reaches the floor (1.15 at 3840x2160, 2560x1440 DPR 1.5 and 1440x900 DPR 1.75; 1.3 at 1440x900 DPR 2) while a scene planned at zoom 1 stays at 1; on screens taller than 16:10 (768x1024, 820x1180, 1024x1366) the screen frame has the captures' 16:10 shape, and at 1280, 1920 and 390 px it fills the viewport; in the hero pose the tilted screen keeps a margin to both edges at 1280, 1440, 1920, 2560 and 3840 px; on short screens (844x390, 932x430, light/dark) the Why run it and Yours diagrams sit between the header and the caption plate and node text stays inside its box; on tall screens (768x1024, 820x1180, 1366x1024) the Vault edge in Why run it meets the shrunk screen; at 2560x1440 the device layer does not repaint at rest at Install after a scroll from Yours, also when the page reads layout right after the scroll (Chromium trace: no tile `RasterTask` on the device layer and no `Paint` of it, with a forced repaint as a positive control) |
 
 The tests serve `dist/` with `scripts/serve-dist.mjs` (a small foreground static server that
@@ -61,9 +70,14 @@ serves the site under its base path, like the real host). Build and test with th
 | `LANDING_PORT` | `5294` | port of the test server (bound to 127.0.0.1) |
 | `PLAYWRIGHT_BROWSERS_PATH` | Playwright's own | where Playwright finds its browsers |
 
-`@playwright/test` is pinned (see `package.json`); install its browser with
-`pnpm exec playwright install chromium`. On a busy machine, keep the run small:
-`pnpm smoke` already uses one browser and two workers.
+`@playwright/test` is pinned (see `package.json`); install its browsers with
+`pnpm exec playwright install chromium webkit` (WebKit needs its system libraries:
+`--with-deps`, or run the tests in the official Playwright image of the same version). On a busy
+machine, keep the run small: `pnpm smoke` already uses one browser and two workers.
+
+`.github/workflows/tests.yml` runs `pnpm checks` and every Playwright project on each pull
+request to `main`, in the official Playwright image of the pinned version (by digest), with two
+workers and only `contents: read`.
 
 ## Publish
 
@@ -101,6 +115,7 @@ src/styles/stage.css             the stage (cinematic path)
 src/styles/story.css             header, scrubber, scenes, caption plates, stills, code block, footer
 docs/adr/                        decisions (0005: the stage structure)
 .github/workflows/pages.yml      build and deploy to GitHub Pages
+.github/workflows/tests.yml      checks and Playwright (Chromium, WebKit) on pull requests
 ```
 
 Rules (enforced by the checks where possible):

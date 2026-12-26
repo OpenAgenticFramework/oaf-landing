@@ -3,7 +3,11 @@
 // Environment: LANDING_PORT picks the port (default 5294). Playwright itself reads
 // PLAYWRIGHT_BROWSERS_PATH for its browsers; FONTCONFIG_FILE can point at a fonts setup. Keep CPU
 // use low on shared machines: --project=chromium --workers=2 (README, "Checks").
-import { defineConfig } from '@playwright/test';
+//
+// Projects: chromium and webkit-desktop run every spec except the phone one (tests that need
+// Chromium-only tooling skip themselves on WebKit, with the reason); webkit runs only
+// tests/phone-webkit.spec.ts, as an iPhone 12 (touch, DPR 3, mobile Safari user agent).
+import { defineConfig, devices } from '@playwright/test';
 import { base } from './site.config.mjs';
 
 const port = Number(process.env.LANDING_PORT ?? 5294);
@@ -16,7 +20,11 @@ export default defineConfig({
   reporter: [['list']],
   // Tests open relative URLs ('./', './#install'), so they land under the base.
   use: { baseURL: `${origin}${base}` },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /phone-webkit\.spec\.ts/ },
+    { name: 'webkit-desktop', use: { browserName: 'webkit' }, testIgnore: /phone-webkit\.spec\.ts/ },
+    { name: 'webkit', use: { ...devices['iPhone 12'] }, testMatch: /phone-webkit\.spec\.ts/ },
+  ],
   webServer: {
     command: `node scripts/serve-dist.mjs ${port}`,
     url: `${origin}${base}`,
