@@ -395,11 +395,9 @@ export function stillFlow(flow: NonNullable<Shot['flow']>): FlowView {
 export interface StillLayout {
   /** Inline style of the still frame on phones: a crop of a wide capture. */
   crop?: string;
-  /** Inline style of the still view on phones: shifts a tall phone capture to its first ring. */
-  shift?: string;
 }
 
-/** Phone layout of a still (fallback and reduced motion), from its crop or its first phone ring. */
+/** Phone layout of a still (fallback and reduced motion): the crop of a wide capture, if any. */
 export function stillLayout(still: Still, narrowCapture: boolean): StillLayout {
   const out: StillLayout = {};
   if (!narrowCapture && still.cropNarrow) {
@@ -409,14 +407,6 @@ export function stillLayout(still: Still, narrowCapture: boolean): StillLayout {
     out.crop =
       `--cw:${fmt(100 / fw)}%;--cx:${fmt(fw < 1 ? (a / (1 - fw)) * 100 : 0)}%;` +
       `--cy:${fmt((b / (1 - fh)) * 100)}%;--car:${fmt(fw * 1440)}/${fmt(fh * 900)}`;
-  }
-  const first = still.ringsNarrow[0];
-  if (narrowCapture && first) {
-    // Phone capture 390x844 inside a frame of at most 64% of an 844 px screen: put the ring at 42%.
-    const cy = ((first[1] + first[3]) / 2 / 100) * 844;
-    const frame = 523;
-    const sh = Math.min(Math.max(cy - 0.42 * frame, 0), 844 - frame);
-    out.shift = `--my:-${fmt((sh / 844) * 100)}%`;
   }
   return out;
 }
