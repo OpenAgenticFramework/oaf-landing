@@ -170,11 +170,14 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
               () => say('labelFailed'),
             );
       }
-      // The chapters menu closes on a choice or Escape.
+      // The chapters menu closes on a choice, a tap outside it, or Escape.
       const menu = document.querySelector<HTMLDetailsElement>('.menu')!;
       menu.onclick = (e) => {
         if ((e.target as Element).closest('a')) menu.open = false;
       };
+      document.addEventListener('click', (e) => {
+        if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
+      });
       menu.onkeydown = (e) => {
         if (e.key == 'Escape' && menu.open) {
           menu.open = false;

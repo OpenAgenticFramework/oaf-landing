@@ -391,15 +391,25 @@ h2 {
   height: auto;
 }
 
-.crop-n {
+/* Below 1100 px every picture is the phone window, at most about its own size (25rem), centred.
+   From 1100 px the desktop window shows, except where the desktop row is too wide (crop-both). */
+.crop-w {
   display: none;
 }
 
-/* Wide screens showing a phone window: about its own size, centred in the column. */
-.crop-both {
-  display: block;
+.crop-n {
   max-width: 25rem;
   margin: 0 auto;
+}
+
+@media (min-width: 1100px) {
+  .crop-w {
+    display: block;
+  }
+
+  .crop-n:not(.crop-both) {
+    display: none;
+  }
 }
 
 /* ---------- hero ---------- */
@@ -477,7 +487,8 @@ h2 {
 
 /* ---------- diagrams ---------- */
 .dg {
-  margin: 0;
+  max-width: 28rem;
+  margin: 0 auto;
   --nh: 76px;
   --gp: 14px;
 }
@@ -882,14 +893,6 @@ h2 {
 
 /* ---------- phones (up to 760 px) ---------- */
 @media (max-width: 760px) {
-  .crop-w {
-    display: none;
-  }
-
-  .crop-n {
-    display: block;
-  }
-
   .ch-hero .ch-in {
     padding: 0 12px;
   }
@@ -906,11 +909,6 @@ h2 {
   .ch-hero .cta-text {
     align-self: center;
     min-height: 44px;
-  }
-
-  .dg {
-    max-width: 28rem;
-    margin: 0 auto;
   }
 }
 
@@ -965,6 +963,13 @@ h2 {
 
   .ch-hero .crop {
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* ---------- diagrams left to right from 1100 px (below, the phone column fits every width) ---------- */
+@media (min-width: 1100px) {
+  .dg {
+    max-width: none;
   }
 
   /* Diagrams: the chain runs left to right. */
