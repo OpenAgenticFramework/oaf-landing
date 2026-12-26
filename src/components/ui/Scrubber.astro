@@ -61,6 +61,8 @@ const { chapters, label } = Astro.props;
     for (const e of entries) if (e.isIntersecting) e.target.classList.add('in');
   });
   for (const m of document.querySelectorAll('.mo .cap, .mo .still')) seen.observe(m);
+  // Ready: cancels the safety net that shows everything if this script never gets this far.
+  root.classList.add('ok');
   // Back and Forward restore their scroll position at once (base.css): a smooth restore still under
   // way swallowed the next step, and Forward during it left the page on the old scene. The next
   // press or key gives links their smooth scroll back. Browsers without the Navigation API keep

@@ -794,9 +794,31 @@ main {
   transform: translateY(0.75rem);
 }
 
+/* Safety net: the head script hides plates and stills, and the page script (class ok on the root)
+   reveals them. If that script never runs, each one still fades in on its own after 2.5 s, once,
+   with no JavaScript. Class ok removes the rule, so a working page never plays it. */
+@keyframes mo-safe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mo:not(.ok) .cap:not(.in),
+.mo:not(.ok) .still:not(.in) {
+  animation: mo-safe 400ms var(--oaf-motion-ease-out) 2.5s forwards;
+}
+
+/* Reduce Motion turned on after load: each selector of the hiding rule and the safety net is
+   matched at the same specificity, and this block comes later, so it wins. */
 @media (prefers-reduced-motion: reduce) {
   .mo .cap,
-  .mo .still {
+  .mo .still,
+  .mo .cap:not(.in),
+  .mo .still:not(.in),
+  .mo:not(.ok) .cap:not(.in),
+  .mo:not(.ok) .still:not(.in) {
+    animation: none;
     opacity: 1;
     transform: none;
     transition: none;
