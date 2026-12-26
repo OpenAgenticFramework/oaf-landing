@@ -2,9 +2,9 @@
 // agent). Playwright's WebKit is not iOS Safari: it has no touch scrolling, no collapsing toolbar
 // and no GPU, so these tests check what it can tell: the page loads clean, nothing scrolls
 // sideways or is cut in any chapter, the hero card is there at first paint, blocks enter once and
-// end visible, the safety net shows everything if the page script fails, the Chapters menu works
-// with taps (links, tap outside, Escape), Back and Forward, Copy and the theme switch answer a tap,
-// and the phone windows come at the screen density.
+// end visible, a chapter link lands on readable text, the safety net shows everything if the page
+// script fails, the Chapters menu works with taps (links, tap outside, Escape), Back and Forward,
+// Copy and the theme switch answer a tap, and the phone windows come at the screen density.
 import { test, expect, type Page } from '@playwright/test';
 import { CHAPTERS, chapterProblems, goTo, scrollThrough } from './layout-helpers';
 
@@ -79,6 +79,19 @@ test('blocks enter once when they reach the screen and end visible, in place', a
     };
   });
   expect(r).toEqual({ notIn: [], hidden: [], moved: [] });
+});
+
+test('a chapter link on a fresh page lands on readable text; the next chapter is already marked', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => document.fonts.ready);
+  await goTo(page, 'describe');
+  // The text is never part of an entrance, so it reads at once (0.5 s at most).
+  await expect
+    .poll(() => page.evaluate(() => ['#describe h2', '#describe .body'].map((q) => getComputedStyle(document.querySelector(q)!).opacity)), { timeout: 500, intervals: [50] })
+    .toEqual(['1', '1']);
+  expect(await headingClear(page, 'describe')).toBe(true);
+  // Blocks are marked one screen before they arrive, so the chapter below has entered already.
+  await expect.poll(() => page.evaluate(() => document.querySelector('#shape .rv')!.classList.contains('in')), { timeout: 2000 }).toBe(true);
 });
 
 test('if the page script fails before it is ready, every block shows within 4 s', async ({ page }) => {

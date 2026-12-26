@@ -3,7 +3,7 @@
 // first paint with no animation, diagrams run top to bottom on phones and left to right on desktops
 // with edges that move in the data-flow direction, reduced motion and no JavaScript show
 // everything, the theme switch (menu on phones, icon on desktops), touch targets, own JS budget,
-// picture files per theme and screen, chapter links, and the 404 page.
+// picture files per theme and screen, chapter links (also after the phone turns), and the 404 page.
 // Projects chromium and webkit-desktop (a desktop browser at a phone width: no touch; the iPhone
 // itself is tests/phone-webkit.spec.ts).
 import { test, expect, type Page } from '@playwright/test';
@@ -66,9 +66,9 @@ for (const s of screens) {
           expect(new Set(crops.map((u) => u.split('/').pop()!.split('-')[0])), 'a phone window per picture chapter').toEqual(new Set(PICTURES));
           expect(wide, 'no desktop file on a phone').toEqual([]);
         } else {
-          // Desktop windows for Describe, Agent and Change; phone windows for Start, Local, Runs.
-          expect(new Set(crops.map((u) => u.split('/').pop()!.split('-')[0]))).toEqual(new Set(['top', 'local', 'trace']));
-          expect(new Set(wide.map((u) => u.split('/').pop()!.split('.')[0]))).toEqual(new Set(['assistant-describe', 'agent-model-tools', 'model-picker']));
+          // Desktop windows for Describe and Agent; phone windows for Start, Change, Local, Runs.
+          expect(new Set(crops.map((u) => u.split('/').pop()!.split('-')[0]))).toEqual(new Set(['top', 'change', 'local', 'trace']));
+          expect(new Set(wide.map((u) => u.split('/').pop()!.split('.')[0]))).toEqual(new Set(['assistant-describe', 'agent-model-tools']));
         }
         for (const u of crops) expect((await page.request.get(u)).headers()['content-type'], u).toBe('image/webp');
       });
@@ -311,6 +311,18 @@ test('menu on a phone width: Escape and a tap outside close it', async ({ page }
   await page.locator('.menu summary').click();
   await page.mouse.click(8, 400);
   await expect(menu).not.toHaveAttribute('open', '');
+});
+
+test('after turning the phone, the current chapter keeps following the scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./?motion=reduce');
+  await goTo(page, 'why');
+  await expect(page.locator('.sheet a[data-chap="why"]')).toHaveAttribute('aria-current', 'location');
+  await page.setViewportSize({ width: 844, height: 390 });
+  for (const id of ['describe', 'shape', 'workflow', 'change', 'local', 'trace']) {
+    await goTo(page, id);
+    await expect(page.locator(`.sheet a[data-chap="${id}"]`), `${id} marked at 844 x 390`).toHaveAttribute('aria-current', 'location');
+  }
 });
 
 test('404 page: the page shell, a way home, no errors', async ({ page }) => {

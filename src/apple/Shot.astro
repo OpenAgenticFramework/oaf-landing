@@ -15,9 +15,12 @@ interface Props {
   anchor: string;
   locale: Locale;
   capture: CaptureView;
+  /** The hero picture: on the first screen, so its file is fetched first. It stays lazy: an eager
+   * image downloads even when hidden, so the other theme's file would load too. */
+  lead?: boolean;
 }
 
-const { plan, anchor, locale, capture } = Astro.props;
+const { plan, anchor, locale, capture, lead = false } = Astro.props;
 const wide = plan.wide && cropStyle(plan.wide, 1440, 900);
 const phone = { light: phoneCrop(locale, anchor, 'light'), dark: phoneCrop(locale, anchor, 'dark') };
 const ratio = (phone.light.large.width / phone.light.large.height).toFixed(4);
@@ -48,6 +51,7 @@ const srcset = (c: (typeof phone)['light']) => `${c.small.url} ${c.small.width}w
           width={phone[th].large.width}
           height={phone[th].large.height}
           loading="lazy"
+          fetchpriority={lead ? 'high' : undefined}
           decoding="async"
         />
       ))

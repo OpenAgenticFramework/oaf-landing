@@ -1166,7 +1166,7 @@ h2 {
 }
 
 .js .rv.in {
-  animation: rise 0.7s var(--a-ease) both;
+  animation: rise 0.45s var(--a-ease) both;
 }
 
 .js .rv:not(.in) .seq {

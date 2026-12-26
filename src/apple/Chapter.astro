@@ -31,10 +31,10 @@ const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
 
 <section id={data.anchor} class:list={['ch', `ch-${kind}`, lead && 'ch-hero']} aria-labelledby={headingId}>
   <div class="ch-in">
-    {/* User decision 2026-12-26: the hero card (title, lead, buttons) is there at once on load and
-        never fades or slides in, so it is not an entrance block (rv), and neither is its picture
-        (it shows as soon as its file arrives); other chapters keep theirs. */}
-    <div class:list={['ch-text', !lead && 'rv']}>
+    {/* The text never fades or slides in, so a chapter link always lands on readable text. Only
+        the picture, diagram or install block of a chapter after the hero enters (rv); the hero
+        picture shows as soon as its file arrives. */}
+    <div class="ch-text">
       {!lead && <p class="eyebrow">{data.chapter}</p>}
       <H id={headingId}>{data.title}</H>
       <div class="body"><slot /></div>
@@ -66,7 +66,7 @@ const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
     {
       kind === 'shot' && plan && capture && (
         <div class:list={['ch-vis', !lead && 'rv']}>
-          <Shot plan={plan} anchor={data.anchor} locale={locale} capture={capture} />
+          <Shot plan={plan} anchor={data.anchor} locale={locale} capture={capture} lead={lead} />
         </div>
       )
     }

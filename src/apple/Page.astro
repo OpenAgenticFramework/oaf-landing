@@ -103,7 +103,6 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
     <script>
       const d = document.documentElement;
-      const h = innerHeight;
       // Theme: two states; a button names the theme it switches to. The choice is stored.
       const sys = matchMedia('(prefers-color-scheme: dark)');
       const tbs = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
@@ -128,34 +127,51 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
         };
       sys.onchange = paint;
       paint();
-      // A block plays its entrance once, when it first enters the screen (class in). A chapter
-      // runs its loops (edge dashes, names, runs) only while it is on screen (class on).
-      // Margins in px: percentages resolve against the width in the spec.
-      const io = new IntersectionObserver(
-        (es) => {
-          for (const e of es) {
-            const el = e.target;
-            if (el.classList.contains('ch')) el.classList.toggle('on', e.isIntersecting);
-            else if (e.isIntersecting) el.classList.add('in');
-          }
-        },
-        { rootMargin: `0px 0px -${(h * 0.1) | 0}px 0px` },
-      );
-      for (const el of document.querySelectorAll('.ch, .rv')) io.observe(el);
-      // The chapter that holds the middle line of the screen is the current one.
+      // A block plays its entrance once (class in), marked one screen before it reaches the screen
+      // so a chapter is never blank when it arrives. A chapter runs its loops (edge dashes, names,
+      // runs) only while it is on screen (class on). The chapter that holds the middle line of the
+      // screen is the current one. Margins are in px (percentages resolve against the width in the
+      // spec), so the observers are rebuilt when the screen changes size or turns.
       const links = document.querySelectorAll<HTMLElement>('[data-chap]');
-      const half = (h / 2) | 0;
-      const mid = new IntersectionObserver(
-        (es) => {
-          for (const e of es)
-            if (e.isIntersecting)
-              for (const a of links)
-                if (a.dataset.chap == e.target.id) a.setAttribute('aria-current', 'location');
-                else a.removeAttribute('aria-current');
-        },
-        { rootMargin: `-${half}px 0px -${h - half - 1}px 0px` },
-      );
-      for (const c of document.querySelectorAll('.ch')) mid.observe(c);
+      const chs = document.querySelectorAll('.ch');
+      let obs: IntersectionObserver[] = [];
+      const watch = () => {
+        for (const o of obs) o.disconnect();
+        const h = innerHeight;
+        const half = (h / 2) | 0;
+        const enter = new IntersectionObserver(
+          (es) => {
+            for (const e of es)
+              if (e.isIntersecting) {
+                e.target.classList.add('in');
+                enter.unobserve(e.target);
+              }
+          },
+          { rootMargin: `0px 0px ${h}px 0px` },
+        );
+        const on = new IntersectionObserver((es) => {
+          for (const e of es) e.target.classList.toggle('on', e.isIntersecting);
+        });
+        const mid = new IntersectionObserver(
+          (es) => {
+            for (const e of es)
+              if (e.isIntersecting)
+                for (const a of links)
+                  if (a.dataset.chap == e.target.id) a.setAttribute('aria-current', 'location');
+                  else a.removeAttribute('aria-current');
+          },
+          { rootMargin: `-${half}px 0px -${h - half - 1}px 0px` },
+        );
+        for (const el of document.querySelectorAll('.rv:not(.in)')) enter.observe(el);
+        for (const c of chs) on.observe(c), mid.observe(c);
+        obs = [enter, on, mid];
+      };
+      watch();
+      let wait: ReturnType<typeof setTimeout> | undefined;
+      addEventListener('resize', () => {
+        clearTimeout(wait);
+        wait = setTimeout(watch, 150);
+      });
       // Copy the install commands.
       for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
         const box = b.closest('.code')!;
