@@ -244,6 +244,10 @@
   --oaf-scene-dim-color: var(--oaf-color-scrim);
   --oaf-scene-plate-bg: var(--oaf-color-bg-surface);
   --oaf-scene-plate-shadow: var(--oaf-shadow-raised);
+  /* The hero card (opening plate) on the theme green of the Install button; its text, links,
+     button edges and focus rings in that button's ink (6.8:1 light, 8.3:1 dark). */
+  --oaf-scene-hero-bg: var(--oaf-color-accent);
+  --oaf-scene-hero-fg: var(--oaf-color-fg-on-accent);
 
   /* nav: chapter links in the header and the phone Chapters menu. Active = the marker. */
   --oaf-nav-link-fg: var(--oaf-color-fg-subtle);

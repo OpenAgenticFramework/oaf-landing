@@ -202,6 +202,42 @@ main {
   line-height: 1.5;
 }
 
+/* The hero card on the theme green. Everything in it takes the green's ink: text, links and the
+   focus ring. The buttons invert: the primary is filled with the ink and lettered in green, the
+   secondary is an ink outline, so both stand out on the green and keep their order of weight. */
+.cap-lead {
+  --oaf-color-focus: var(--oaf-scene-hero-fg);
+  background: var(--oaf-scene-hero-bg);
+  color: var(--oaf-scene-hero-fg);
+}
+
+.cap-lead p,
+.cap-lead .fine,
+.cap-lead a,
+.cap-lead a:hover {
+  color: var(--oaf-scene-hero-fg);
+}
+
+.cap-lead .btn-primary,
+.cap-lead .btn-primary:hover {
+  background: var(--oaf-scene-hero-fg);
+  color: var(--oaf-scene-hero-bg);
+}
+
+.cap-lead .btn-primary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.cap-lead .btn-secondary,
+.cap-lead .btn-secondary:hover {
+  border-color: var(--oaf-scene-hero-fg);
+}
+
+.cap-lead .btn-secondary:hover {
+  box-shadow: inset 0 0 0 1px var(--oaf-scene-hero-fg);
+}
+
 .cap-wide {
   max-width: min(48rem, 100%);
 }
