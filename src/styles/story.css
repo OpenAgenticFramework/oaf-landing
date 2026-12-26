@@ -658,11 +658,19 @@ main {
     padding-left: 0.875rem;
   }
 
-  /* Stills on a phone: the capture on top, the caption plate overlapping its lower edge. */
+  /* Stills on a phone: the caption plate first, then its still below it, whole and apart from the
+     plate (no overlap, no crop). A phone capture is scaled to fit 70% of the small viewport height,
+     so it never needs cropping and the next scene's plate follows soon after. */
   :root:not(.cine) .scene {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: var(--oaf-space-4);
     min-height: 0;
-    padding: var(--oaf-layout-header) 0 1.75rem;
+    padding: calc(var(--oaf-layout-header) + var(--oaf-space-3)) 0 var(--oaf-space-8);
+  }
+
+  :root:not(.cine) .cap {
+    order: -1;
   }
 
   .still {
@@ -674,13 +682,20 @@ main {
   .sframe {
     position: relative;
     inset: auto;
-    max-height: 64vh;
-    border-bottom: 2px solid var(--oaf-frame-border-color);
+    border-block: 2px solid var(--oaf-frame-border-color);
+  }
+
+  .sframe.pm {
+    display: flex;
+    justify-content: center;
+    border-block: 0;
   }
 
   .sframe.pm .sview {
+    width: min(100%, calc(70svh * 390 / 844));
     aspect-ratio: 390 / 844;
-    transform: translateY(var(--my, 0%));
+    border: 2px solid var(--oaf-frame-border-color);
+    border-radius: var(--oaf-frame-radius);
   }
 
   .sframe.crop .sview {
@@ -706,19 +721,15 @@ main {
 
   .cap {
     width: auto;
-    margin: -1.75rem var(--oaf-space-3) 0;
+    margin: 0 var(--oaf-space-3);
   }
 
   :root:not(.cine) .scene.bare {
     padding-top: calc(var(--oaf-layout-header) + var(--oaf-space-4));
   }
 
-  .scene.bare .cap {
-    margin-top: 0;
-  }
-
   .sdg {
-    padding: var(--oaf-space-5) var(--oaf-space-3) 3.25rem;
+    padding: var(--oaf-space-4) var(--oaf-space-3);
   }
 
   .foot {

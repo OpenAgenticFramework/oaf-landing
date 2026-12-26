@@ -27,7 +27,7 @@ const insets = still.insets.map((id) => captures.get(id)!);
 
 <figure class="still">
   <div class:list={['sframe', pm && 'pm', layout.crop && 'crop']} style={layout.crop}>
-    <div class:list={['sview', `i-${main.id}`, pm && 'pm']} style={layout.shift} role="img" aria-label={main.alt}>
+    <div class:list={['sview', `i-${main.id}`, pm && 'pm']} role="img" aria-label={main.alt}>
       {still.rings.map((b) => <span class="sring only-wide" style={boxStyle(b)} />)}
       {pm && still.ringsNarrow.map((b) => <span class="sring only-narrow" style={boxStyle(b)} />)}
       {flow && <FlowSvg flow={flow} />}

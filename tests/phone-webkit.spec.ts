@@ -27,9 +27,8 @@ const scrollStill = (page: Page) =>
   );
 
 /** The scene holds the middle line at rest, its name shows in the header and its plate heading
-    is at full opacity and never under the header. In the cinematic path the heading is on screen;
-    in the static path the still comes first and the plate follows it, so a still taller than the
-    screen (the Yours diagram on a 664 px iPhone 12 viewport) puts the heading just below. */
+    is at full opacity, on screen and never under the header. In the static path the plate comes
+    first and the still follows it, so the still never sits under the header either. */
 async function expectScene(page: Page, id: string) {
   await expect.poll(() => sceneInView(page), { message: `scene ${id} on screen` }).toBe(id);
   await expect.poll(() => scrollStill(page), { message: `scroll at rest on ${id}` }).toBe(true);
@@ -42,8 +41,9 @@ async function expectScene(page: Page, id: string) {
           const cap = document.querySelector<HTMLElement>(`#${i} .cap`)!;
           const h = cap.querySelector('h1, h2')!.getBoundingClientRect();
           const header = document.querySelector('.top')!.getBoundingClientRect().bottom;
-          const onScreen = !document.documentElement.classList.contains('cine') || h.bottom <= innerHeight;
-          return Number(getComputedStyle(cap).opacity) > 0.9 && h.top >= header && onScreen;
+          const still = document.querySelector(`#${i} .still`);
+          const stillClear = document.documentElement.classList.contains('cine') || !still || still.getBoundingClientRect().top >= header;
+          return Number(getComputedStyle(cap).opacity) > 0.9 && h.top >= header && h.bottom <= innerHeight && stillClear;
         }, id),
       { message: `plate heading of ${id} readable` },
     )
@@ -115,3 +115,42 @@ test('Copy and the theme button answer a tap', async ({ page }) => {
   await page.locator('.chapmenu .theme-item button').tap();
   await expect.poll(theme).not.toBe(before);
 });
+
+/** Static-path layout problems at the current scroll: the hero heading outside the first screen,
+    a plate under the header at load, and per scene a card over its plate, a capture cropped by its
+    frame, diagram content outside its plate, or a plate running into the next section. */
+const staticLayoutProblems = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const box = (e: Element) => e.getBoundingClientRect();
+    const overlap = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5;
+    const inside = (a: DOMRect, b: DOMRect) => a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5 && a.left >= b.left - 0.5 && a.right <= b.right + 0.5;
+    const header = box(document.querySelector('.top')!).bottom;
+    const h1 = box(document.querySelector('#top .cap h1')!);
+    if (h1.top < header || h1.bottom > innerHeight) out.push(`hero heading at ${Math.round(h1.top)}-${Math.round(h1.bottom)}, screen ${Math.round(header)}-${innerHeight}`);
+    for (const p of document.querySelectorAll('.still')) {
+      const r = box(p);
+      if (r.height > 0 && r.top < header && r.bottom > 0) out.push(`a plate under the header at load (${p.closest('.scene')!.id})`);
+    }
+    for (const scene of document.querySelectorAll('.scene')) {
+      const id = scene.id;
+      const s = box(scene);
+      const cap = box(scene.querySelector('.cap')!);
+      const parts = [...scene.querySelectorAll('.still .sframe, .still.sdg, .still .inset')];
+      for (const part of parts) if (overlap(cap, box(part))) out.push(`${id}: card overlaps ${part.className}`);
+      for (const f of scene.querySelectorAll('.sframe')) if (!inside(box(f.querySelector('.sview')!), box(f))) out.push(`${id}: capture cropped by its frame`);
+      for (const d of scene.querySelectorAll('.sdg > *')) if (!inside(box(d), box(d.parentElement!))) out.push(`${id}: diagram outside its plate`);
+      for (const e of [scene.querySelector('.still'), scene.querySelector('.cap')]) if (e && box(e).bottom > s.bottom + 0.5) out.push(`${id}: ${e.className} runs into the next section`);
+    }
+    return out;
+  });
+
+for (const viewport of [{ width: 390, height: 664 }, { width: 390, height: 844 }]) {
+  test(`static path at ${viewport.width}x${viewport.height}: the hero opens the page, each scene reads card then plate`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => document.documentElement.classList.contains('cine'))).toBe(false);
+    expect(await staticLayoutProblems(page)).toEqual([]);
+  });
+}
