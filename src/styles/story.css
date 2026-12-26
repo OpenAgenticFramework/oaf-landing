@@ -780,7 +780,8 @@ main {
    timer: opacity and transform only, under half a second, once. Not scroll-driven: the cinematic
    path's scroll-linked stage ran far slower in WebKit. No will-change: the browser promotes the
    layer only while the transition runs. Without JavaScript or with reduced motion there is no
-   class mo, so everything shows at once in place; the end state is the static layout. */
+   class mo, so everything shows at once in place; the end state is the static layout. The hero
+   plate is the exception on touch WebKit too: it is never hidden (see below). */
 .mo .cap,
 .mo .still {
   transition:
@@ -807,6 +808,18 @@ main {
 .mo:not(.ok) .cap:not(.in),
 .mo:not(.ok) .still:not(.in) {
   animation: mo-safe 400ms var(--oaf-motion-ease-out) 2.5s forwards;
+}
+
+/* The hero plate (.cap-lead: heading, lead text, buttons) is the first thing read, so it is never
+   hidden, moved or timed: shown at once, in place, from first paint and with no script. Each
+   selector of the rules above is matched at the same specificity, and this block comes later. */
+.mo .cap-lead,
+.mo .cap-lead:not(.in),
+.mo:not(.ok) .cap-lead:not(.in) {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 /* Reduce Motion turned on after load: each selector of the hiding rule and the safety net is
