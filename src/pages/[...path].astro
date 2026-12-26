@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import Page from '../apple/Page.astro';
 import ChapterView from '../apple/Chapter.astro';
+import { shots } from '../apple/crops';
 import { defaultLocale, isLocale } from '../i18n/config';
 import { makeT } from '../i18n/strings';
 import type { CaptureFile, CaptureView, Chapter } from '../components/types';
@@ -48,12 +49,12 @@ const sections = await Promise.all(
   }),
 );
 
-// Captures of this locale (alt text is per locale), as optimised WebP, two widths each, never wider
-// than the source: wide files 2160 px (most screens) and 2880 px (wide or dense screens); phone
-// files 780 px (DPR up to 2.2) and 1170 px (denser phones). StageStyles.astro picks one per screen.
-// Each scene names captures by id; unknown ids fail the build.
+// Captures of this locale (alt text is per locale). Desktop files as optimised WebP, two widths
+// each, never wider than the source: 2160 px (most screens) and 2880 px (wide or dense screens),
+// made only for captures a chapter shows as a desktop window (src/apple/crops.ts). Phone windows
+// are cut from the phone files at build time by src/apple/cropfiles.ts.
 const WIDE = { base: 2160, large: 2880, quality: 72 };
-const NARROW = { base: 780, large: 1170, quality: 66 };
+const shown = new Set(Object.values(shots).flatMap((p) => (p.wide ? [p.capture] : [])));
 const captureEntries = (await getCollection('captures')).filter((c) => c.id.startsWith(`${locale}/`));
 const webp = async (img: ImageMetadata, width: number, quality: number) => (await getImage({ src: img, width, format: 'webp', quality })).src;
 const captureFile = async (img: ImageMetadata, sizes: typeof WIDE): Promise<CaptureFile> => {
@@ -66,14 +67,12 @@ const captureList: CaptureView[] = await Promise.all(
   captureEntries.map(async (c) => {
     const id = c.id.slice(locale.length + 1);
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`content/captures/${c.id}: file names are lower case words and hyphens`);
-    const narrow = async (img?: ImageMetadata) => (img ? captureFile(img, NARROW) : undefined);
+    const used = shown.has(id);
     return {
       id,
       alt: c.data.alt,
-      light: await captureFile(c.data.light, WIDE),
-      dark: await captureFile(c.data.dark, WIDE),
-      narrowLight: await narrow(c.data.narrowLight),
-      narrowDark: await narrow(c.data.narrowDark),
+      light: used ? await captureFile(c.data.light, WIDE) : { base: '', width: 0 },
+      dark: used ? await captureFile(c.data.dark, WIDE) : { base: '', width: 0 },
     };
   }),
 );
@@ -98,7 +97,7 @@ for (const s of scenes) {
   }
 }
 
-const chapters: Chapter[] = scenes.map((s) => ({ anchor: s.anchor, name: s.chapter, length: s.length }));
+const chapters: Chapter[] = scenes.map((s) => ({ anchor: s.anchor, name: s.chapter }));
 ---
 
 <Page locale={locale} title={page.data.title} description={page.data.description} site={site.data} t={t} chapters={chapters}>

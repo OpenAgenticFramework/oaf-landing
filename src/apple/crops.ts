@@ -1,6 +1,6 @@
 // Which picture each chapter shows, and the window of the capture it shows.
 // Boxes are [left, top, right, bottom] in % of the capture. `narrow` crops the phone capture
-// (390 x 844 CSS px), shown at about its own size, so its text reads as it does in the app.
+// (390 CSS px wide, 844 tall; Runs 1200 tall), shown at about its own size, so its text reads as it does in the app.
 // `wide` crops the desktop capture (1440 x 900). A chapter with a diagram shows no capture.
 export type Box = [number, number, number, number];
 
@@ -18,7 +18,7 @@ export const shots: Record<string, ShotPlan> = {
   shape: { capture: 'agent-model-tools', wide: [23, 24, 53, 75], narrow: [3, 46, 97, 86] },
   change: { capture: 'model-picker', wide: [69.5, 30, 99.5, 88], narrow: [9.3, 30.4, 91.4, 66.2] },
   local: { capture: 'providers', wide: null, narrow: [3, 29, 97, 53] },
-  trace: { capture: 'run-trace', wide: null, narrow: [3, 55.5, 97, 100] },
+  trace: { capture: 'run-trace', wide: null, narrow: [3, 36.5, 97, 73] },
 };
 
 /** Inline style that shows `box` of an image inside a frame with the box's aspect ratio. */

@@ -4,7 +4,7 @@
 // enters the screen (IntersectionObserver); nothing is linked to the scroll position.
 import '../styles/tokens.css';
 import './apple.css';
-import { resolveHref } from '../i18n/urls';
+import { localeUrl, resolveHref } from '../i18n/urls';
 import type { Translate } from '../i18n/strings';
 import type { Locale } from '../i18n/config';
 import type { Chapter, SiteData } from '../components/types';
@@ -15,10 +15,11 @@ interface Props {
   description: string;
   site: SiteData;
   t: Translate;
-  chapters: Chapter[];
+  /** Chapters of the page; pages without chapters (404) pass none and the name links home. */
+  chapters?: Chapter[];
 }
 
-const { locale, title, description, site, t, chapters } = Astro.props;
+const { locale, title, description, site, t, chapters = [] } = Astro.props;
 const href = (h: string) => resolveHref(locale, h);
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 ---
@@ -44,7 +45,7 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
     <a class="skip" href="#main">{t('skip.toContent')}</a>
     <header class="bar">
       <div class="bar-in">
-        <a class="brand" href={`#${chapters[0].anchor}`}><span class="long">{site.name}</span><span class="short">{site.shortName}</span></a>
+        <a class="brand" href={chapters.length ? `#${chapters[0].anchor}` : localeUrl(locale)}><span class="long">{site.name}</span><span class="short">{site.shortName}</span></a>
         <nav class="chapnav" aria-label={t('nav.chapters')}>
           <ol>
             {

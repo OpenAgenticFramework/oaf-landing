@@ -1,6 +1,7 @@
 // Stage contract (docs/adr/0005-stage-structure.md, amends 0004): how a scene plays on the one
-// persistent screen while the reader scrolls. Pure data and validation, no Astro modules;
-// src/scene/stage.ts turns it into CSS keyframes at build time.
+// persistent screen while the reader scrolls. Pure data and validation, no Astro modules.
+// The page layout (src/apple/) no longer plays the stage: the content keeps this data and the
+// schema still validates it, so the stage can come back without rewriting the chapters.
 //
 // Units, so authors can read a scene without code:
 //   at       scroll position inside the scene, in viewport heights. 0 = the scene's top reaches the

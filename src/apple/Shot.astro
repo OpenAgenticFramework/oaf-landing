@@ -1,23 +1,30 @@
 ---
-// One product picture: a window of a real capture. Phones get the phone capture at about its own
-// size (its UI text reads as in the app); wider screens get the desktop capture. Light and dark
-// files sit side by side and CSS shows the one for the theme; lazy images that are not shown are
-// not downloaded. Width and height give each image its box before it loads: a lazy image with no
-// box never enters the screen and never loads.
+// One product picture: a window of a real capture. Phones and the phone-column widths get the
+// window of the phone capture, cut at build time (cropfiles.ts) and shown at about its own size, so
+// its UI text reads as in the app; from 1100 px chapters with a desktop window show it instead.
+// Light and dark files sit side by side and CSS shows the one for the theme; lazy images that are
+// not shown are not downloaded. Width and height give each image its box before it loads: a lazy
+// image with no box never enters the screen and never loads.
 import type { CaptureView } from '../components/types';
+import type { Locale } from '../i18n/config';
 import { cropStyle, type ShotPlan } from './crops';
+import { phoneCrop } from './cropfiles';
 
 interface Props {
   plan: ShotPlan;
+  anchor: string;
+  locale: Locale;
   capture: CaptureView;
 }
 
-const { plan, capture } = Astro.props;
+const { plan, anchor, locale, capture } = Astro.props;
 const wide = plan.wide && cropStyle(plan.wide, 1440, 900);
-const narrow = cropStyle(plan.narrow, 390, 844);
-const nl = capture.narrowLight;
-const nd = capture.narrowDark;
-const pick = (f: { base: string; large?: string }) => f.large ?? f.base;
+const phone = { light: phoneCrop(locale, anchor, 'light'), dark: phoneCrop(locale, anchor, 'dark') };
+const ratio = (phone.light.large.width / phone.light.large.height).toFixed(4);
+// The phone frame is at most 25rem wide (apple.css .crop-n), else the column: the screen less
+// the 16 px gutters. The browser picks the small or large file from this and the screen density.
+const sizes = '(min-width: 432px) 25rem, calc(100vw - 32px)';
+const srcset = (c: (typeof phone)['light']) => `${c.small.url} ${c.small.width}w, ${c.large.url} ${c.large.width}w`;
 ---
 
 <figure class="shot">
@@ -29,12 +36,21 @@ const pick = (f: { base: string; large?: string }) => f.large ?? f.base;
       </div>
     )
   }
-  {
-    nl && nd && (
-      <div class:list={['crop', 'crop-n', !wide && 'crop-both']} style={narrow.frame}>
-        <img class="th-l" src={pick(nl)} alt={capture.alt} width="390" height="844" style={narrow.img} loading="lazy" decoding="async" />
-        <img class="th-d" src={pick(nd)} alt={capture.alt} width="390" height="844" style={narrow.img} loading="lazy" decoding="async" />
-      </div>
-    )
-  }
+  <div class:list={['crop', 'crop-n', !wide && 'crop-both']} style={`aspect-ratio: ${ratio}`}>
+    {
+      (['light', 'dark'] as const).map((th) => (
+        <img
+          class={th === 'light' ? 'th-l' : 'th-d'}
+          src={phone[th].large.url}
+          srcset={srcset(phone[th])}
+          sizes={sizes}
+          alt={capture.alt}
+          width={phone[th].large.width}
+          height={phone[th].large.height}
+          loading="lazy"
+          decoding="async"
+        />
+      ))
+    }
+  </div>
 </figure>

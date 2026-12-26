@@ -263,7 +263,7 @@ ul {
   padding: 6px 0;
   border-radius: 18px;
   background: var(--oaf-color-bg-surface);
-  box-shadow: 0 0 0 1px var(--a-hair), 0 24px 48px -16px rgb(0 0 0 / 0.35);
+  box-shadow: 0 0 0 1px var(--a-hair), var(--oaf-shadow-sheet);
 }
 
 .sheet li + li a,
@@ -389,6 +389,12 @@ h2 {
   position: absolute;
   max-width: none;
   height: auto;
+}
+
+/* The phone window is cut at build time: the file is the window, so it simply fills the frame. */
+.crop-n img {
+  position: static;
+  width: 100%;
 }
 
 /* Below 1100 px every picture is the phone window, at most about its own size (25rem), centred.
@@ -962,7 +968,7 @@ h2 {
   }
 
   .ch-hero .crop {
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.5);
+    box-shadow: var(--oaf-shadow-hero-shot);
   }
 }
 

@@ -65,7 +65,7 @@ const parts = (command: string) => command.split(/(?<=\/)(?!\/)/);
     {
       kind === 'shot' && plan && capture && (
         <div class="ch-vis rv">
-          <Shot plan={plan} capture={capture} />
+          <Shot plan={plan} anchor={data.anchor} locale={locale} capture={capture} />
         </div>
       )
     }

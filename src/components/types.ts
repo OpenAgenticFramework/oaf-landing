@@ -1,8 +1,6 @@
 // Prop types for components, derived from the content contract. Type-only: components never
 // import values from 'astro:content' (scripts/check-boundaries.mjs).
 import type { CollectionEntry } from 'astro:content';
-import type { Translate } from '../i18n/strings';
-import type { Locale } from '../i18n/config';
 
 export type SectionData = CollectionEntry<'sections'>['data'];
 export type SectionKind = SectionData['kind'];
@@ -12,13 +10,12 @@ export type SiteData = CollectionEntry<'site'>['data'];
 
 /**
  * One capture file as optimised WebP URLs: `base` for most screens and `large` for dense or wide
- * screens, when the source has more pixels than the base (StageStyles.astro picks one with media
- * queries, so only one is downloaded).
+ * screens, when the source has more pixels than the base.
  */
 export interface CaptureFile {
   base: string;
   large?: string;
-  /** Pixel widths of the two files (the stage caps camera zooms by them). */
+  /** Pixel widths of the two files. */
   width: number;
   largeWidth?: number;
 }
@@ -27,28 +24,13 @@ export interface CaptureFile {
 export interface CaptureView {
   id: string;
   alt: string;
+  /** Desktop files; empty for captures no chapter picture shows (no file is made for them). */
   light: CaptureFile;
   dark: CaptureFile;
-  narrowLight?: CaptureFile;
-  narrowDark?: CaptureFile;
 }
 
-/** One entry of the chapter scrubber. */
+/** One chapter of the page, as the bar and the chapters menu list it. */
 export interface Chapter {
   anchor: string;
   name: string;
-  length: number;
-}
-
-/** What every section component receives. The section body arrives in the default slot. */
-export interface SectionProps<K extends SectionKind> {
-  data: SectionOf<K>;
-  locale: Locale;
-  t: Translate;
-  /** First section of the page (its title is the page's h1). */
-  lead: boolean;
-  /** Last section of the page. */
-  last: boolean;
-  /** Every capture of the page, by id. */
-  captures: ReadonlyMap<string, CaptureView>;
 }

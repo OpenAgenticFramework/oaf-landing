@@ -68,6 +68,9 @@
   --oaf-ref-black-a30: #0000004d;
   --oaf-ref-black-a42: rgb(0 0 0 / 0.42);
   --oaf-ref-black-a45: rgb(0 0 0 / 0.45);
+  --oaf-ref-black-a08: rgb(0 0 0 / 0.08);
+  --oaf-ref-black-a35: rgb(0 0 0 / 0.35);
+  --oaf-ref-black-a50: rgb(0 0 0 / 0.5);
 
   --oaf-ref-font-next: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
   --oaf-ref-font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
@@ -165,6 +168,9 @@
   --oaf-shadow-raised: 0 22px 44px -22px var(--oaf-ref-ink-a50), 0 3px 8px -4px var(--oaf-ref-ink-a25);
   --oaf-shadow-deep: 0 50px 90px -40px var(--oaf-ref-ink-a55), 0 14px 30px -16px var(--oaf-ref-ink-a40);
   --oaf-shadow-tab: var(--oaf-ref-black-a45);
+  /* the menu sheet, and the hero picture on wide screens */
+  --oaf-shadow-sheet: 0 24px 48px -16px var(--oaf-ref-black-a35);
+  --oaf-shadow-hero-shot: 0 0 0 1px var(--oaf-ref-black-a08), 0 30px 60px -30px var(--oaf-ref-black-a50);
 
   /* motion (collapses under reduced motion, below) */
   --oaf-motion-duration-fast: 120ms;

@@ -3,7 +3,7 @@
 //  1. Components never read the content store: no value import from 'astro:content' under
 //     src/components (type-only imports are allowed).
 //  2. Only tokens.css reads the raw layer: no '--oaf-ref-' outside src/styles/tokens.css.
-//  3. No raw colours in components, layouts, pages, style files other than tokens.css, or the
+//  3. No raw colours in components, the page layout (src/apple), pages, style files other than tokens.css, or the
 //     scene presets (their CSS is generated into the page): no hex or rgb()/hsl() literals.
 //  4. Scene logic stays framework-free: src/scene never imports 'astro:*'.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -31,7 +31,7 @@ for (const file of walk(join(root, 'src/components')).filter(code)) {
 
 const styled = [
   ...walk(join(root, 'src/components')),
-  ...walk(join(root, 'src/layouts')),
+  ...walk(join(root, 'src/apple')),
   ...walk(join(root, 'src/pages')),
   ...walk(join(root, 'src/styles')).filter((f) => !f.endsWith('/tokens.css')),
   ...walk(join(root, 'src/scene')),
