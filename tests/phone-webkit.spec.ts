@@ -2,7 +2,7 @@
 // agent). Playwright's WebKit is not iOS Safari: it has no touch scrolling, no collapsing toolbar
 // and no GPU, so these tests check what it can tell: the page loads clean, nothing scrolls
 // sideways, the Chapters menu reaches every scene with its plate readable, Back and Forward,
-// Copy and the theme button work with taps.
+// Copy and the theme button work with taps. Touch WebKit gets the static path (tests/path.spec.ts).
 import { test, expect, type Page } from '@playwright/test';
 
 /** Id of the scene that holds the middle of the screen (the line the chapter tracking uses). */
@@ -27,7 +27,9 @@ const scrollStill = (page: Page) =>
   );
 
 /** The scene holds the middle line at rest, its name shows in the header and its plate heading
-    is on screen under the header, at full opacity. */
+    is at full opacity and never under the header. In the cinematic path the heading is on screen;
+    in the static path the still comes first and the plate follows it, so a still taller than the
+    screen (the Yours diagram on a 664 px iPhone 12 viewport) puts the heading just below. */
 async function expectScene(page: Page, id: string) {
   await expect.poll(() => sceneInView(page), { message: `scene ${id} on screen` }).toBe(id);
   await expect.poll(() => scrollStill(page), { message: `scroll at rest on ${id}` }).toBe(true);
@@ -40,12 +42,31 @@ async function expectScene(page: Page, id: string) {
           const cap = document.querySelector<HTMLElement>(`#${i} .cap`)!;
           const h = cap.querySelector('h1, h2')!.getBoundingClientRect();
           const header = document.querySelector('.top')!.getBoundingClientRect().bottom;
-          return Number(getComputedStyle(cap).opacity) > 0.9 && h.top >= header && h.bottom <= innerHeight;
+          const onScreen = !document.documentElement.classList.contains('cine') || h.bottom <= innerHeight;
+          return Number(getComputedStyle(cap).opacity) > 0.9 && h.top >= header && onScreen;
         }, id),
       { message: `plate heading of ${id} readable` },
     )
     .toBe(true);
 }
+
+test('an iPhone gets the static path: stills and plates, no stage', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  const r = await page.evaluate(() => ({
+    cine: document.documentElement.classList.contains('cine'),
+    stage: getComputedStyle(document.querySelector('.stage')!).display,
+    still: document.querySelector('#top .still')!.getBoundingClientRect().height,
+  }));
+  expect(r.cine, 'cinematic path').toBe(false);
+  expect(r.stage).toBe('none');
+  expect(r.still, 'opening still shown').toBeGreaterThan(100);
+});
+
+test('an iPhone with reduced motion still gets the reduced-motion path', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  expect(await page.evaluate(() => [...document.documentElement.classList])).toEqual(['rm']);
+});
 
 test('loads without errors and nothing scrolls sideways at any scene', async ({ page }) => {
   const errors: string[] = [];
