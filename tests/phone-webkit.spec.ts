@@ -3,7 +3,7 @@
 // and no GPU, so these tests check what it can tell: the page loads clean, nothing scrolls
 // sideways, the Chapters menu reaches every scene with its plate readable, Back and Forward,
 // Copy and the theme button work with taps. Touch WebKit gets the static path (tests/path.spec.ts).
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, devices, type Page } from '@playwright/test';
 
 /** Id of the scene that holds the middle of the screen (the line the chapter tracking uses). */
 const sceneInView = (page: Page) =>
@@ -146,11 +146,126 @@ const staticLayoutProblems = (page: Page) =>
     return out;
   });
 
+/** Plates and stills that fade in on entering the screen (touch WebKit's static path). */
+const MOVERS = '.cap, .still';
+
+/** Scrolls every plate and still onto the screen, back to the top, and waits until every enter
+    motion has ended, so the page shows its end state. */
+async function revealAll(page: Page) {
+  const tops = await page.$$eval(MOVERS, (els) => els.map((e) => e.getBoundingClientRect().top + scrollY));
+  for (const top of tops) {
+    await page.evaluate((y) => window.scrollTo({ top: y - innerHeight / 2, behavior: 'instant' }), top);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForFunction((sel) => [...document.querySelectorAll(sel)].every((e) => e.classList.contains('in')), MOVERS);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
+}
+
+/** Page boxes (document coordinates) of every plate and still, with its opacity and transform. */
+const moverBoxes = (page: Page) =>
+  page.$$eval(MOVERS, (els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      const cs = getComputedStyle(e);
+      const at = (n: number) => Math.round(n * 2) / 2;
+      return { box: [at(r.left), at(r.top + scrollY), at(r.width), at(r.height)], opacity: cs.opacity, transform: cs.transform };
+    }),
+  );
+
 for (const viewport of [{ width: 390, height: 664 }, { width: 390, height: 844 }]) {
   test(`static path at ${viewport.width}x${viewport.height}: the hero opens the page, each scene reads card then plate`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('./', { waitUntil: 'networkidle' });
     expect(await page.evaluate(() => document.documentElement.classList.contains('cine'))).toBe(false);
+    await revealAll(page);
     expect(await staticLayoutProblems(page)).toEqual([]);
+  });
+
+  test(`enter motion at ${viewport.width}x${viewport.height} ends on the static layout`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./?scenes=off', { waitUntil: 'networkidle' });
+    const still = await moverBoxes(page);
+    await page.goto('./', { waitUntil: 'networkidle' });
+    await revealAll(page);
+    const moved = await moverBoxes(page);
+    expect(moved.length).toBe(still.length);
+    expect(moved).toEqual(still);
+    for (const m of moved) expect(m).toMatchObject({ opacity: '1', transform: 'none' });
+  });
+}
+
+test('an iPhone gets the enter motion: each plate and still fades in once, on a timer, when it enters', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  expect(await page.evaluate(() => [...document.documentElement.classList])).toEqual(['mo']);
+  // The last still waits off screen, faded out and shifted.
+  const last = page.locator('.still').last();
+  const off = await last.evaluate((e) => ({ in: e.classList.contains('in'), opacity: getComputedStyle(e).opacity, transform: getComputedStyle(e).transform }));
+  expect(off).toMatchObject({ in: false, opacity: '0' });
+  expect(off.transform).not.toBe('none');
+  await last.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }));
+  await expect(last).toHaveClass(/\bin\b/);
+  // Opacity and transform only, 300 to 600 ms, run once on the document timeline (time, not scroll).
+  const runs = await last.evaluate((e) =>
+    e.getAnimations().map((a) => ({
+      property: (a as CSSTransition).transitionProperty,
+      duration: Number(a.effect!.getTiming().duration),
+      iterations: a.effect!.getTiming().iterations,
+      timeline: a.timeline === document.timeline,
+    })),
+  );
+  expect(runs.map((r) => r.property).sort()).toEqual(['opacity', 'transform']);
+  for (const r of runs) {
+    expect(r.duration).toBeGreaterThanOrEqual(300);
+    expect(r.duration).toBeLessThanOrEqual(600);
+    expect(r).toMatchObject({ iterations: 1, timeline: true });
+  }
+  expect(await last.evaluate((e) => getComputedStyle(e).willChange)).toBe('auto');
+  await expect.poll(() => last.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+  expect(await last.evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+  // Once: leaving and coming back plays nothing.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await last.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(await last.evaluate((e) => e.getAnimations().length)).toBe(0);
+});
+
+test('the enter motion uses no scroll-driven timelines', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  await revealAll(page);
+  const r = await page.evaluate((sel) => {
+    const rules: string[] = [];
+    const walk = (list: CSSRuleList) => {
+      for (const rule of list) {
+        if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+        if (rule instanceof CSSStyleRule && /\.mo\b/.test(rule.selectorText)) rules.push(rule.cssText);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    return {
+      rules,
+      timelines: [...document.querySelectorAll(sel)].map((e) => getComputedStyle(e).animationTimeline),
+      foreign: document.getAnimations().filter((a) => a.timeline !== document.timeline).length,
+    };
+  }, MOVERS);
+  expect(r.rules.length, 'motion rules found').toBeGreaterThan(0);
+  for (const rule of r.rules) expect(rule).not.toMatch(/animation-timeline|view-timeline|scroll-timeline|\bview\(|\bscroll\(/);
+  expect(new Set(r.timelines)).toEqual(new Set(['auto']));
+  expect(r.foreign, 'animations on a scroll or view timeline').toBe(0);
+});
+
+for (const [name, options] of [
+  ['reduced motion', { reducedMotion: 'reduce' as const }],
+  ['JavaScript off', { javaScriptEnabled: false }],
+] as const) {
+  test(`with ${name} every plate and still shows at once, unshifted`, async ({ browser }) => {
+    const context = await browser.newContext({ ...devices['iPhone 12'], ...options });
+    const page = await context.newPage();
+    await page.goto('./', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => document.documentElement.classList.contains('mo'))).toBe(false);
+    const all = await page.$$eval(MOVERS, (els) => els.map((e) => [getComputedStyle(e).opacity, getComputedStyle(e).transform, e.getAnimations().length].join(' ')));
+    expect(all.length).toBeGreaterThan(10);
+    expect(new Set(all)).toEqual(new Set(['1 none 0']));
+    await context.close();
   });
 }

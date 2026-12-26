@@ -12,6 +12,8 @@ async function htmlClasses(browser: Browser, options: Parameters<Browser['newCon
   const r = await page.evaluate(() => ({
     cine: document.documentElement.classList.contains('cine'),
     rm: document.documentElement.classList.contains('rm'),
+    // Enter motion of plates and stills: touch WebKit's static path only.
+    mo: document.documentElement.classList.contains('mo'),
     stage: getComputedStyle(document.querySelector('.stage')!).display !== 'none',
   }));
   await context.close();
@@ -19,19 +21,19 @@ async function htmlClasses(browser: Browser, options: Parameters<Browser['newCon
 }
 
 test('a mouse and no touch: the cinematic path', async ({ browser }) => {
-  expect(await htmlClasses(browser, { viewport: { width: 1280, height: 800 } })).toEqual({ cine: true, rm: false, stage: true });
+  expect(await htmlClasses(browser, { viewport: { width: 1280, height: 800 } })).toEqual({ cine: true, rm: false, mo: false, stage: true });
 });
 
 test('touch: static path in WebKit, cinematic path elsewhere', async ({ browser, browserName }) => {
   const touch = { viewport: { width: 1024, height: 768 }, hasTouch: true };
-  const want = browserName === 'webkit' ? { cine: false, rm: false, stage: false } : { cine: true, rm: false, stage: true };
+  const want = browserName === 'webkit' ? { cine: false, rm: false, mo: true, stage: false } : { cine: true, rm: false, mo: false, stage: true };
   expect(await htmlClasses(browser, touch)).toEqual(want);
 });
 
 test('?scenes=off and reduced motion keep their paths, with touch or without', async ({ browser }) => {
   for (const hasTouch of [false, true]) {
     const viewport = { width: 1024, height: 768 };
-    expect(await htmlClasses(browser, { viewport, hasTouch }, '?scenes=off')).toEqual({ cine: false, rm: false, stage: false });
-    expect(await htmlClasses(browser, { viewport, hasTouch, reducedMotion: 'reduce' })).toEqual({ cine: false, rm: true, stage: false });
+    expect(await htmlClasses(browser, { viewport, hasTouch }, '?scenes=off')).toEqual({ cine: false, rm: false, mo: false, stage: false });
+    expect(await htmlClasses(browser, { viewport, hasTouch, reducedMotion: 'reduce' })).toEqual({ cine: false, rm: true, mo: false, stage: false });
   }
 });
