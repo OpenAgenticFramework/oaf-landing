@@ -15,10 +15,11 @@ const pages = walk(dist)
   // Relative to the base URL (playwright.config.ts): './' is the home page under the base path.
   .map((f) => './' + relative(dist, f).replace(/index\.html$/, ''));
 
-// Own JS (head switch, chapter tracking, theme button, copy button): budget 2.5 KB (user decision,
-// 2026-12-23; the scaffold's was 2 KB). A page with a video loop also carries the loop script
+// Own JS (head switch, chapter tracking with the enter motion of touch WebKit, theme button, copy
+// button): budget 2.75 KB (user decision, 2026-12-26, for the enter motion; 2.5 KB from 2026-12-23,
+// the scaffold's was 2 KB). A page with a video loop also carries the loop script
 // (script[data-loop-script]), which has a budget of its own.
-const JS_BUDGET = 2560;
+const JS_BUDGET = 2816;
 const LOOP_JS_BUDGET = 1024;
 const ORIGIN = `http://127.0.0.1:${process.env.LANDING_PORT ?? 5294}`;
 const themes = ['light', 'dark'] as const;

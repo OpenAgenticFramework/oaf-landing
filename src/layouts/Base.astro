@@ -51,9 +51,14 @@ const themeLabels = { toLight: t('theme.toLight'), toDark: t('theme.toDark') };
          Chromium and made the page hard to use on an iPhone. The rule, by features, not versions:
          GestureEvent exists (Apple WebKit only: iOS, iPadOS and macOS Safari) and so do touch
          events (ontouchstart: iPhone and iPad, also an iPad that asks for desktop sites; not macOS
-         Safari). Desktop Safari, Chromium (touch or not) and Firefox keep the cinematic path. */
+         Safari). Desktop Safari, Chromium (touch or not) and Firefox keep the cinematic path.
+         Touch WebKit with motion allowed and without ?scenes=off also gets class mo: each caption
+         plate and still fades in once, on a timer, when it first enters the screen (Scrubber.astro
+         marks it, story.css moves it). Without JavaScript nothing is hidden, and without
+         IntersectionObserver there is no class mo. If the page script never marks the page ready
+         (class ok on the root), story.css shows every plate and still after about 3 s (2.5 s wait, 0.4 s fade). */
     }
-    <script is:inline>(function(){var d=document.documentElement,q=new URLSearchParams(location.search),t=q.get('theme'),s=null;try{s=localStorage.getItem('oaf-theme')}catch(e){}if(t!='light'&&t!='dark')t=s;if(t=='light'||t=='dark')d.dataset.theme=t;var r=q.get('motion')=='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;if(r)d.classList.add('rm');var c=window.CSS&&CSS.supports('animation-timeline:view()')&&CSS.supports('timeline-scope:--a');if(!r&&c&&!('GestureEvent'in window&&'ontouchstart'in window)&&q.get('scenes')!='off')d.classList.add('cine')})();</script>
+    <script is:inline>(function(){var d=document.documentElement,q=new URLSearchParams(location.search),t=q.get('theme'),s=null;try{s=localStorage.getItem('oaf-theme')}catch(e){}if(t!='light'&&t!='dark')t=s;if(t=='light'||t=='dark')d.dataset.theme=t;var r=q.get('motion')=='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;if(r)d.classList.add('rm');var c=window.CSS&&CSS.supports('animation-timeline:view()')&&CSS.supports('timeline-scope:--a');if(!r&&q.get('scenes')!='off')d.className+='GestureEvent'in window&&'ontouchstart'in window?'IntersectionObserver'in window?' mo':'':c?' cine':''})();</script>
     <slot name="head" />
   </head>
   <body>

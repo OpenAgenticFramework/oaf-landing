@@ -2,7 +2,8 @@
 // The chapter scrubber: chapter names across the header, each slot as wide as its scene is long,
 // with a progress line under them. On phones: the current chapter's name and the progress line;
 // the full list sits in the Chapters menu (layouts/Base.astro). The progress line follows the
-// page scroll (CSS in the cinematic path; a passive scroll listener otherwise).
+// page scroll (CSS in the cinematic path; a passive scroll listener otherwise). The script also
+// marks plates and stills for the enter motion of touch WebKit (story.css).
 import type { Chapter } from '../types';
 
 interface Props {
@@ -54,6 +55,14 @@ const { chapters, label } = Astro.props;
     { rootMargin: '-50% 0px -50% 0px' },
   );
   for (const s of document.querySelectorAll('.scene')) io.observe(s);
+  // Touch WebKit's static path (class mo, head script): mark each caption plate and still once it
+  // first enters the screen; story.css fades it in. Marked once, so it never plays again.
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) e.target.classList.add('in');
+  });
+  for (const m of document.querySelectorAll('.mo .cap, .mo .still')) seen.observe(m);
+  // Ready: cancels the safety net that shows everything if this script never gets this far.
+  root.classList.add('ok');
   // Back and Forward restore their scroll position at once (base.css): a smooth restore still under
   // way swallowed the next step, and Forward during it left the page on the old scene. The next
   // press or key gives links their smooth scroll back. Browsers without the Navigation API keep

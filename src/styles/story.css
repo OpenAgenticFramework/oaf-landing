@@ -773,6 +773,58 @@ main {
   }
 }
 
+/* ------------------------------------------------ enter motion: touch WebKit's static path
+   Class mo (head script) is set only on touch WebKit (iPhone, iPad) with motion allowed and
+   without ?scenes=off. Each caption plate and still waits faded out and a little lower, and once
+   it first enters the screen (class in, set by Scrubber.astro) it fades and slides into place on a
+   timer: opacity and transform only, under half a second, once. Not scroll-driven: the cinematic
+   path's scroll-linked stage ran far slower in WebKit. No will-change: the browser promotes the
+   layer only while the transition runs. Without JavaScript or with reduced motion there is no
+   class mo, so everything shows at once in place; the end state is the static layout. */
+.mo .cap,
+.mo .still {
+  transition:
+    opacity 450ms var(--oaf-motion-ease-out),
+    transform 450ms var(--oaf-motion-ease-out);
+}
+
+.mo .cap:not(.in),
+.mo .still:not(.in) {
+  opacity: 0;
+  transform: translateY(0.75rem);
+}
+
+/* Safety net: the head script hides plates and stills, and the page script (class ok on the root)
+   reveals them. If that script never runs, each one still fades in on its own after 2.5 s, once,
+   with no JavaScript. Class ok removes the rule, so a working page never plays it. */
+@keyframes mo-safe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mo:not(.ok) .cap:not(.in),
+.mo:not(.ok) .still:not(.in) {
+  animation: mo-safe 400ms var(--oaf-motion-ease-out) 2.5s forwards;
+}
+
+/* Reduce Motion turned on after load: each selector of the hiding rule and the safety net is
+   matched at the same specificity, and this block comes later, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  .mo .cap,
+  .mo .still,
+  .mo .cap:not(.in),
+  .mo .still:not(.in),
+  .mo:not(.ok) .cap:not(.in),
+  .mo:not(.ok) .still:not(.in) {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* ------------------------------------------------ touch targets: 44 px on phones and touch screens
    Header controls, the Chapters menu, the hero and install links, Copy and the footer links are
    at least 44 px tall (and the brand link 44 px wide) where a finger is the pointer. */
