@@ -155,10 +155,16 @@ test('Copy and the theme switch in the menu answer a tap', async ({ page }) => {
   await page.locator('.menu summary').tap();
   await page.locator('.sheet-theme').tap();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.sheet-theme')).toHaveText(/light/i);
+  await expect(page.locator('.sheet-theme')).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
   // Without ?theme= (which wins over the stored choice), the stored theme comes back.
   await page.goto('./?motion=reduce');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // System clears the stored choice and the page follows the device again.
+  await page.locator('.menu summary').tap();
+  await page.locator('.sheet-theme').tap();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
+  expect(await page.evaluate(() => localStorage.getItem('oaf-theme'))).toBeNull();
+  await expect(page.locator('.sheet-theme')).toHaveAccessibleName('Theme: Follow the system. Switch to Light');
 });
 
 test('targets are 44 px or more, except the link inside a sentence', async ({ page }) => {

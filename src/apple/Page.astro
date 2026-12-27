@@ -22,6 +22,19 @@ interface Props {
 const { locale, title, description, site, t, chapters = [] } = Astro.props;
 const href = (h: string) => resolveHref(locale, h);
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+// Theme switch: light, dark, system (the order of the product's menu). One button cycles them; its name
+// says the current state and what activating it does, written out here for each state.
+// The names ride on data-tlight, data-tdark and data-tsystem (not data-light or data-dark: check-links
+// reads those as picture addresses).
+const themeNames = Object.fromEntries(
+  (
+    [
+      ['light', 'dark'],
+      ['dark', 'system'],
+      ['system', 'light'],
+    ] as const
+  ).map(([now, next]) => [now, t('theme.name', { now: t(`theme.${now}`), next: t(`theme.${next}`) })]),
+);
 ---
 
 <!doctype html>
@@ -34,7 +47,8 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
     {
-      /* Before first paint: theme (?theme= for captures, else the stored choice, else the system),
+      /* Before first paint: theme (?theme= for captures, else the stored choice, else none: the page then
+         follows the system, live, through prefers-color-scheme),
          reduced motion (system setting or ?motion=reduce: class rm), and class js when motion is
          allowed and IntersectionObserver exists. Only class js hides blocks before they enter;
          without this script everything is visible and still. */
@@ -60,9 +74,10 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
           </ol>
         </nav>
         <div class="acts">
-          <button class="icon-btn theme-btn" type="button" data-theme-toggle data-label-light={t('theme.toLight')} data-label-dark={t('theme.toDark')} aria-label={t('theme.toDark')}>
-            <svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.1A7 7 0 0 1 7.9 3.5a7 7 0 1 0 8.6 8.6z"></path></svg>
-            <svg class="i-light" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"></circle><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"></path></svg>
+          <button class="icon-btn theme-btn" type="button" data-theme-toggle data-tlight={themeNames.light} data-tdark={themeNames.dark} data-tsystem={themeNames.system} aria-label={themeNames.system}>
+            <svg class="i i-light" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"></circle><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"></path></svg>
+            <svg class="i i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.1A7 7 0 0 1 7.9 3.5a7 7 0 1 0 8.6 8.6z"></path></svg>
+            <svg class="i i-system" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"></circle><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"></path></svg>
           </button>
           <a class="pill" href={href(site.install.href)}>{site.install.label}</a>
           <details class="menu">
@@ -81,8 +96,9 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
                   ))
                 }
               </ol>
-              <button class="sheet-theme" type="button" data-theme-toggle data-label-light={t('theme.toLight')} data-label-dark={t('theme.toDark')}>
-                <span data-w>{t('theme.toDark')}</span>
+              <button class="sheet-theme" type="button" data-theme-toggle data-tlight={themeNames.light} data-tdark={themeNames.dark} data-tsystem={themeNames.system} aria-label={themeNames.system}>
+                <span>{t('theme.label')}</span>
+                <span class="tv"><span class="w w-light">{t('theme.light')}</span><span class="w w-dark">{t('theme.dark')}</span><span class="w w-system">{t('theme.system')}</span></span>
               </button>
             </div>
           </details>
@@ -103,29 +119,25 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
     <script>
       const d = document.documentElement;
-      // Theme: two states; a button names the theme it switches to. The choice is stored.
-      const sys = matchMedia('(prefers-color-scheme: dark)');
+      // Theme: light, dark, system. A button cycles them; its name says the state and the next one.
+      // System removes data-theme and the stored choice: the page follows the device, live, through
+      // prefers-color-scheme (icons and words show by the same attribute in CSS).
       const tbs = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
-      const now = () => d.dataset.theme ?? (sys.matches ? 'dark' : 'light');
+      const next: Record<string, string> = { light: 'dark', dark: 'system', system: 'light' };
       const paint = () => {
-        const to = now() == 'dark' ? 'light' : 'dark';
-        for (const b of tbs) {
-          const label = b.dataset[to == 'dark' ? 'labelDark' : 'labelLight']!;
-          b.dataset.to = to;
-          const w = b.querySelector('[data-w]');
-          if (w) w.textContent = label;
-          else b.setAttribute('aria-label', label);
-        }
+        for (const b of tbs) b.setAttribute('aria-label', b.dataset['t' + (d.dataset.theme ?? 'system')]!);
       };
       for (const b of tbs)
         b.onclick = () => {
-          d.dataset.theme = now() == 'dark' ? 'light' : 'dark';
+          const to = next[d.dataset.theme ?? 'system'];
+          if (to == 'system') delete d.dataset.theme;
+          else d.dataset.theme = to;
           try {
-            localStorage.setItem('oaf-theme', d.dataset.theme);
+            if (to == 'system') localStorage.removeItem('oaf-theme');
+            else localStorage.setItem('oaf-theme', to);
           } catch {}
           paint();
         };
-      sys.onchange = paint;
       paint();
       // A block plays its entrance once (class in), marked one screen before it reaches the screen
       // so a chapter is never blank when it arrives. A chapter runs its loops (edge dashes, names,

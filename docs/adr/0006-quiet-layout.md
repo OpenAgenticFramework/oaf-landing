@@ -35,3 +35,18 @@ changed to the oaf-ui ink blue.
 - The page is lighter (no stage, fewer and smaller images) and the same on every browser.
 - The camera moves, rings, flow overlays and video slots of 0005 are not shown. Bringing a stage
   back would mean a new layout reading the kept stage data.
+
+## Update, 2026-12-27
+
+User decision: the theme switch has three states again, light, dark and system, in the order and
+words of the product's menu (Light, Dark, Follow the system). This replaces the two-state switch
+of 0005 (update 2026-12-23).
+
+- Default and "system" set no `data-theme` and keep no stored choice: the page follows the device
+  live through `prefers-color-scheme`. "Light" and "dark" set `data-theme` and store the choice
+  (`oaf-theme`). `?theme=light|dark` still wins over the stored choice and is not stored.
+- One button cycles light, dark, system, in the bar on desktops and as a row in the Chapters menu
+  on phones. Its icon and word show the current state; its accessible name says the state and what
+  activating it does ("Theme: Dark. Switch to Follow the system"). Target 44 px or more, the
+  global focus ring, no layout change between states (icons and words switch by CSS on the
+  attribute the head script sets before first paint).

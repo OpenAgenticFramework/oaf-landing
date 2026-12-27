@@ -38,6 +38,18 @@ async function open(page: Page, theme: string, query = '') {
   return { errors, outside, requested };
 }
 
+/** The theme switch of a screen: the bar icon on desktops, the row in the Chapters menu on phones (opened if closed). */
+function themeSwitch(page: Page, screen: string) {
+  return async () => {
+    if (screen !== 'phone') return page.locator('.bar .theme-btn');
+    if ((await page.locator('.menu').getAttribute('open')) === null) await page.locator('.menu summary').click();
+    return page.locator('.sheet-theme');
+  };
+}
+
+/** What the page paints with, read from the computed style of the page background. */
+const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
 for (const s of screens) {
   for (const theme of themes) {
     test.describe(`${s.name} ${theme}`, () => {
@@ -175,31 +187,46 @@ for (const s of screens) {
         });
       }
 
-      test('theme switch: the other theme, remembered, pictures follow', async ({ page }) => {
+      test('theme switch: light, dark, system; the choice is stored; pictures follow; the name says the state', async ({ page }) => {
         await page.emulateMedia({ colorScheme: theme });
         await page.goto('./?motion=reduce');
-        const other = theme === 'light' ? 'dark' : 'light';
-        const headerBtn = page.locator('.bar .theme-btn');
-        const menuBtn = page.locator('.sheet-theme');
-        if (s.name === 'phone') {
-          await expect(headerBtn).toBeHidden();
-          await page.locator('.menu summary').click();
-          await expect(menuBtn).toBeVisible();
-          await menuBtn.click();
-          await expect(page.locator('.menu')).toHaveAttribute('open', '');
-        } else {
-          await expect(page.locator('.menu')).toBeHidden();
-          await expect(headerBtn).toBeVisible();
-          await expect(headerBtn).toHaveAttribute('aria-label', other === 'dark' ? /dark/i : /light/i);
-          await headerBtn.click();
-        }
-        await expect(page.locator('html')).toHaveAttribute('data-theme', other);
-        expect(await page.evaluate(() => localStorage.getItem('oaf-theme'))).toBe(other);
+        const html = page.locator('html');
+        const btn = themeSwitch(page, s.name);
+        const stored = () => page.evaluate(() => localStorage.getItem('oaf-theme'));
+        const picture = (t: string) => page.locator(`#describe .${s.name === 'phone' ? 'crop-n' : 'crop-w'} img.th-${t[0]}`);
+        if (s.name === 'phone') await expect(page.locator('.bar .theme-btn')).toBeHidden();
+        else await expect(page.locator('.menu')).toBeHidden();
+        // No stored choice: the system, with no data-theme.
+        await expect(await btn()).toHaveAccessibleName('Theme: Follow the system. Switch to Light');
+        await expect(html).not.toHaveAttribute('data-theme', /.*/);
+        expect(await stored()).toBeNull();
+        // Light, then dark, then back to the system.
+        await (await btn()).click();
+        await expect(html).toHaveAttribute('data-theme', 'light');
+        expect(await stored()).toBe('light');
+        await expect(await btn()).toHaveAccessibleName('Theme: Light. Switch to Dark');
+        await (await btn()).click();
+        await expect(html).toHaveAttribute('data-theme', 'dark');
+        expect(await stored()).toBe('dark');
+        await expect(await btn()).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
+        // The choice survives a reload, name and pictures included.
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+        await expect(html).toHaveAttribute('data-theme', 'dark');
+        await expect(await btn()).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
         await goTo(page, 'describe');
-        await expect(page.locator(`#describe .${s.name === 'phone' ? 'crop-n' : 'crop-w'} img.th-${other[0]}`)).toBeVisible();
-        await expect(page.locator(`#describe .${s.name === 'phone' ? 'crop-n' : 'crop-w'} img.th-${theme[0]}`)).toBeHidden();
+        await expect(picture('dark')).toBeVisible();
+        await expect(picture('light')).toBeHidden();
+        // System clears the stored choice, and it stays cleared after a reload.
+        await (await btn()).click();
+        await expect(html).not.toHaveAttribute('data-theme', /.*/);
+        expect(await stored()).toBeNull();
+        await expect(await btn()).toHaveAccessibleName('Theme: Follow the system. Switch to Light');
+        await page.reload();
+        await expect(html).not.toHaveAttribute('data-theme', /.*/);
+        expect(await stored()).toBeNull();
+        await goTo(page, 'describe');
+        await expect(picture(theme)).toBeVisible();
+        await expect(picture(theme === 'light' ? 'dark' : 'light')).toBeHidden();
       });
 
       test('targets are 44 px or more, except the link inside a sentence', async ({ page }) => {
@@ -261,6 +288,127 @@ for (const s of screens) {
       });
     });
   }
+
+  test(`${s.name}: system follows the device live, with no stored choice`, async ({ page }) => {
+    await page.setViewportSize(s.viewport);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('./?motion=reduce');
+    await page.evaluate(() => localStorage.setItem('oaf-theme', 'dark'));
+    await page.reload();
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    const dark = await background(page);
+    await (await themeSwitch(page, s.name)()).click();
+    await expect(html).not.toHaveAttribute('data-theme', /.*/);
+    expect(await page.evaluate(() => localStorage.getItem('oaf-theme'))).toBeNull();
+    // The device changes, the page stays open: it follows, both ways, without a reload.
+    const light = await background(page);
+    expect(light, 'system with a light device is not the dark page').not.toBe(dark);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => background(page)).toBe(dark);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => background(page)).toBe(light);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await goTo(page, 'describe');
+    await expect(page.locator(`#describe .${s.name === 'phone' ? 'crop-n' : 'crop-w'} img.th-d`)).toBeVisible();
+    await expect(page.locator(`#describe .${s.name === 'phone' ? 'crop-n' : 'crop-w'} img.th-l`)).toBeHidden();
+  });
+
+  test(`${s.name}: ?theme= still wins, is not stored, and the switch names it`, async ({ page }) => {
+    await page.setViewportSize(s.viewport);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('./?theme=dark&motion=reduce');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('oaf-theme'))).toBeNull();
+    await expect(await themeSwitch(page, s.name)()).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
+    // It also wins over a stored choice.
+    await page.evaluate(() => localStorage.setItem('oaf-theme', 'light'));
+    await page.goto('./?theme=dark&motion=reduce');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.goto('./?motion=reduce');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test(`${s.name}: the switch is 44 px or more in every state, and nothing moves between states`, async ({ page }) => {
+    await page.setViewportSize(s.viewport);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('./?motion=reduce');
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const btn = await themeSwitch(page, s.name)();
+      const r = await page.evaluate(() => {
+        const box = (e: Element) => {
+          const r = e.getBoundingClientRect();
+          return `${r.x},${r.y},${r.width},${r.height}`;
+        };
+        return {
+          btn: [...document.querySelectorAll('[data-theme-toggle]')].filter((e) => e.getBoundingClientRect().width > 0).map(box),
+          bar: box(document.querySelector('.bar')!),
+          acts: box(document.querySelector('.acts')!),
+          main: box(document.querySelector('main')!),
+          scrollHeight: document.documentElement.scrollHeight,
+        };
+      });
+      const [x, y, w, h] = r.btn[0].split(',').map(Number);
+      expect(w, `state ${i} width`).toBeGreaterThanOrEqual(44);
+      expect(h, `state ${i} height`).toBeGreaterThanOrEqual(44);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      seen.push(JSON.stringify(r));
+      await btn.click();
+    }
+    // Four clicks make a full turn: the first and the last state are the same, and the layout
+    // (bar, its actions, the page height) is the same in every state.
+    const same = (k: 'bar' | 'acts' | 'main' | 'scrollHeight') => new Set(seen.map((j) => JSON.stringify(JSON.parse(j)[k])));
+    expect(same('bar').size, 'bar box').toBe(1);
+    expect(same('acts').size, 'actions box').toBe(1);
+    expect(same('main').size, 'main box').toBe(1);
+    expect(same('scrollHeight').size, 'page height').toBe(1);
+    if (s.name === 'desktop') expect(new Set(seen.map((j) => JSON.parse(j).btn[0])).size, 'icon button box').toBe(1);
+  });
+
+  test(`${s.name}: the switch shows a focus ring from the keyboard and works with Enter and Space`, async ({ page }) => {
+    await page.setViewportSize(s.viewport);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('./?motion=reduce');
+    const btn = await themeSwitch(page, s.name)();
+    await btn.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(btn).toBeFocused();
+    const ring = await btn.evaluate((e) => {
+      const c = getComputedStyle(e);
+      return { focusVisible: e.matches(':focus-visible'), style: c.outlineStyle, width: parseFloat(c.outlineWidth) };
+    });
+    expect(ring).toEqual({ focusVisible: true, style: 'solid', width: 3 });
+    await page.keyboard.press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.keyboard.press('Space');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test(`${s.name}: no flash of the wrong theme at first paint`, async ({ page }) => {
+    await page.setViewportSize(s.viewport);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('./?motion=reduce');
+    await page.evaluate(() => localStorage.setItem('oaf-theme', 'dark'));
+    await page.addInitScript(() => {
+      const w = window as unknown as { __seen: (string | null)[] };
+      w.__seen = [];
+      const note = () => w.__seen.push(document.documentElement.getAttribute('data-theme'));
+      new MutationObserver((_m, o) => {
+        if (document.body) {
+          note();
+          requestAnimationFrame(note);
+          o.disconnect();
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.reload();
+    expect(await page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen[0]), 'theme when the body appears').toBe('dark');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen.length)).toBe(2);
+    expect(await page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen)).toEqual(['dark', 'dark']);
+  });
 
   test(`${s.name}: own JS within ${JS_BUDGET} B`, async ({ page }) => {
     await page.setViewportSize(s.viewport);
