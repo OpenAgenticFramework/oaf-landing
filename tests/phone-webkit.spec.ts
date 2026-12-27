@@ -4,7 +4,7 @@
 // sideways or is cut in any chapter, the hero card is there at first paint, blocks enter once and
 // end visible, a chapter link lands on readable text, the safety net shows everything if the page
 // script fails, the Chapters menu works with taps (links, tap outside, Escape), Back and Forward,
-// Copy and the theme switch answer a tap, and the phone windows come at the screen density.
+// Copy and the theme switch answer a tap (both device schemes), and the phone windows come at the screen density.
 import { test, expect, type Page } from '@playwright/test';
 import { CHAPTERS, chapterProblems, goTo, scrollThrough } from './layout-helpers';
 
@@ -145,21 +145,49 @@ test('the Chapters menu closes on a tap outside it and on Escape', async ({ page
   await expect(menu).not.toHaveAttribute('open', '');
 });
 
-test('Copy and the theme switch in the menu answer a tap', async ({ page }) => {
+test('Copy in the menu answers a tap', async ({ page }) => {
   await page.goto('./?theme=light&motion=reduce#install');
   const copy = page.locator('[data-copy]');
   const label = (await copy.textContent())!.trim();
   await copy.tap();
   // No clipboard on plain http: the button then says so; either way it answers.
   await expect(copy).not.toHaveText(label);
-  await page.locator('.menu summary').tap();
-  await page.locator('.sheet-theme').tap();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.sheet-theme')).toHaveText(/light/i);
-  // Without ?theme= (which wins over the stored choice), the stored theme comes back.
-  await page.goto('./?motion=reduce');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+// From the system the first tap goes to the opposite of the device scheme (the page changes at once),
+// the second to the device scheme, the third back to the system.
+for (const device of ['light', 'dark'] as const) {
+  test(`the theme switch in the menu answers a tap: ${device} device`, async ({ page }) => {
+    const other = device === 'light' ? 'dark' : 'light';
+    const word = (x: string) => (x === 'light' ? 'Light' : x === 'dark' ? 'Dark' : 'Follow the system');
+    const html = page.locator('html');
+    const sw = page.locator('.sheet-theme');
+    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const stored = () => page.evaluate(() => localStorage.getItem('oaf-theme'));
+    await page.emulateMedia({ colorScheme: device });
+    await page.goto('./?motion=reduce');
+    const system = await bg();
+    await page.locator('.menu summary').tap();
+    await expect(sw).toHaveAccessibleName(`Theme: Follow the system. Switch to ${word(other)}`);
+    await sw.tap();
+    await expect(html).toHaveAttribute('data-theme', other);
+    await expect(sw).toHaveAccessibleName(`Theme: ${word(other)}. Switch to ${word(device)}`);
+    expect(await bg(), 'the first tap changes the page').not.toBe(system);
+    // Without ?theme= the stored choice comes back after a reload.
+    await page.reload();
+    await expect(html).toHaveAttribute('data-theme', other);
+    await page.locator('.menu summary').tap();
+    await sw.tap();
+    await expect(html).toHaveAttribute('data-theme', device);
+    await expect(sw).toHaveAccessibleName(`Theme: ${word(device)}. Switch to Follow the system`);
+    expect(await bg()).toBe(system);
+    // System clears the stored choice and the page follows the device again.
+    await sw.tap();
+    await expect(html).not.toHaveAttribute('data-theme', /.*/);
+    expect(await stored()).toBeNull();
+    await expect(sw).toHaveAccessibleName(`Theme: Follow the system. Switch to ${word(other)}`);
+  });
+}
 
 test('targets are 44 px or more, except the link inside a sentence', async ({ page }) => {
   await page.goto('./?motion=reduce');

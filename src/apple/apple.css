@@ -230,9 +230,23 @@ ul {
   display: none;
 }
 
-[data-to='dark'] .i-light,
-[data-to='light'] .i-dark {
+/* Theme switch: the icon and the word of the current state show by the same attribute the head
+   script sets before first paint (none = system), so nothing moves and nothing flashes. */
+.theme-btn .i,
+.sheet-theme .w {
   display: none;
+}
+
+:root[data-theme='light'] .i-light,
+:root[data-theme='dark'] .i-dark,
+:root:not([data-theme='light'], [data-theme='dark']) .i-system {
+  display: block;
+}
+
+:root[data-theme='light'] .w-light,
+:root[data-theme='dark'] .w-dark,
+:root:not([data-theme='light'], [data-theme='dark']) .w-system {
+  display: inline;
 }
 
 .pill {
@@ -306,13 +320,18 @@ ul {
 }
 
 .sheet-theme {
+  justify-content: space-between;
+  gap: 16px;
   padding: 0;
   border-left: 0;
   border-right: 0;
   border-bottom: 0;
   background: none;
-  color: var(--oaf-color-accent);
   cursor: pointer;
+}
+
+.sheet-theme .tv {
+  color: var(--oaf-color-accent);
 }
 
 /* ---------- chapters ---------- */

@@ -2,9 +2,13 @@
 skip.toContent: Skip to content
 nav.chapters: Chapters
 nav.footer: Footer
-# The theme button names the theme it switches to.
-theme.toLight: Light theme
-theme.toDark: Dark theme
+# Theme switch: light, dark, system (same words as the product). The button's name says the current
+# state and what activating it does.
+theme.label: Theme
+theme.light: Light
+theme.dark: Dark
+theme.system: Follow the system
+theme.name: 'Theme: {now}. Switch to {next}'
 code.label: Terminal
 code.copy: Copy
 code.copyLabel: 'Copy the {count} commands'
