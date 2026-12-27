@@ -45,8 +45,16 @@ of 0005 (update 2026-12-23).
 - Default and "system" set no `data-theme` and keep no stored choice: the page follows the device
   live through `prefers-color-scheme`. "Light" and "dark" set `data-theme` and store the choice
   (`oaf-theme`). `?theme=light|dark` still wins over the stored choice and is not stored.
-- One button cycles light, dark, system, in the bar on desktops and as a row in the Chapters menu
-  on phones. Its icon and word show the current state; its accessible name says the state and what
-  activating it does ("Theme: Dark. Switch to Follow the system"). Target 44 px or more, the
-  global focus ring, no layout change between states (icons and words switch by CSS on the
+- One button cycles the three states, in the bar on desktops and as a row in the Chapters menu
+  on phones. The menu order and words are those of the product (Light, Dark, Follow the system);
+  the tap order starts from what the visitor sees: from the system the first tap goes to the
+  opposite of the device scheme (a visible change), the second to the device scheme, the third back
+  to the system (the only step with no visible change). A stored choice that equals the device
+  scheme goes to the system, one that differs goes to the device scheme. Its icon and word show the
+  current state; its accessible name says the state and what activating it does ("Theme: Dark.
+  Switch to Light" on a light device), and follows the device if it changes. Target 44 px or more,
+  the global focus ring, no layout change between states (icons and words switch by CSS on the
   attribute the head script sets before first paint).
+- The switch itself is a user decision over Apple HIG: `dark-mode.md` says "Avoid offering an
+  app-specific appearance setting." It stays, and with it the follow-the-system state, which keeps
+  the HIG default reachable. This is the one override of the HIG named in this update.

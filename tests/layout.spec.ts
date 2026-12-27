@@ -187,7 +187,11 @@ for (const s of screens) {
         });
       }
 
-      test('theme switch: light, dark, system; the choice is stored; pictures follow; the name says the state', async ({ page }) => {
+      test('theme switch: from the system, the opposite of the device, then the device, then the system; stored; the name says the state and the action', async ({ page }) => {
+        // The device scheme is the emulated one (theme). The first tap must change what the visitor sees.
+        const other = theme === 'light' ? 'dark' : 'light';
+        const word = (x: string) => (x === 'light' ? 'Light' : x === 'dark' ? 'Dark' : 'Follow the system');
+        const name = (now: string, next: string) => `Theme: ${word(now)}. Switch to ${word(next)}`;
         await page.emulateMedia({ colorScheme: theme });
         await page.goto('./?motion=reduce');
         const html = page.locator('html');
@@ -196,37 +200,63 @@ for (const s of screens) {
         const picture = (t: string) => page.locator(`#describe .${s.name === 'phone' ? 'crop-n' : 'crop-w'} img.th-${t[0]}`);
         if (s.name === 'phone') await expect(page.locator('.bar .theme-btn')).toBeHidden();
         else await expect(page.locator('.menu')).toBeHidden();
-        // No stored choice: the system, with no data-theme.
-        await expect(await btn()).toHaveAccessibleName('Theme: Follow the system. Switch to Light');
+        // No stored choice: the system, with no data-theme. The tap goes to the opposite of the device.
+        await expect(await btn()).toHaveAccessibleName(name('system', other));
         await expect(html).not.toHaveAttribute('data-theme', /.*/);
         expect(await stored()).toBeNull();
-        // Light, then dark, then back to the system.
+        const device = await background(page);
         await (await btn()).click();
-        await expect(html).toHaveAttribute('data-theme', 'light');
-        expect(await stored()).toBe('light');
-        await expect(await btn()).toHaveAccessibleName('Theme: Light. Switch to Dark');
-        await (await btn()).click();
-        await expect(html).toHaveAttribute('data-theme', 'dark');
-        expect(await stored()).toBe('dark');
-        await expect(await btn()).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
+        await expect(html).toHaveAttribute('data-theme', other);
+        expect(await stored()).toBe(other);
+        await expect(await btn()).toHaveAccessibleName(name(other, theme));
+        const opposite = await background(page);
+        expect(opposite, 'the first tap changes the page').not.toBe(device);
+        // The new state is also said in a polite live region (a changed name is not always read out).
+        await expect(page.locator('[data-theme-live]')).toHaveText(name(other, theme));
         // The choice survives a reload, name and pictures included.
         await page.reload();
-        await expect(html).toHaveAttribute('data-theme', 'dark');
-        await expect(await btn()).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
+        await expect(html).toHaveAttribute('data-theme', other);
+        await expect(await btn()).toHaveAccessibleName(name(other, theme));
         await goTo(page, 'describe');
-        await expect(picture('dark')).toBeVisible();
-        await expect(picture('light')).toBeHidden();
-        // System clears the stored choice, and it stays cleared after a reload.
+        await expect(picture(other)).toBeVisible();
+        await expect(picture(theme)).toBeHidden();
+        // The second tap picks the device scheme, now as a stored choice: the page looks as in the system.
+        await (await btn()).click();
+        await expect(html).toHaveAttribute('data-theme', theme);
+        expect(await stored()).toBe(theme);
+        await expect(await btn()).toHaveAccessibleName(name(theme, 'system'));
+        expect(await background(page), 'the second tap is the device look').toBe(device);
+        await expect(picture(theme)).toBeVisible();
+        await expect(picture(other)).toBeHidden();
+        // The third goes back to the system: the stored choice is cleared (no visible change, as expected).
         await (await btn()).click();
         await expect(html).not.toHaveAttribute('data-theme', /.*/);
         expect(await stored()).toBeNull();
-        await expect(await btn()).toHaveAccessibleName('Theme: Follow the system. Switch to Light');
+        await expect(await btn()).toHaveAccessibleName(name('system', other));
+        expect(await background(page)).toBe(device);
         await page.reload();
         await expect(html).not.toHaveAttribute('data-theme', /.*/);
         expect(await stored()).toBeNull();
         await goTo(page, 'describe');
         await expect(picture(theme)).toBeVisible();
-        await expect(picture(theme === 'light' ? 'dark' : 'light')).toBeHidden();
+        await expect(picture(other)).toBeHidden();
+      });
+
+      test('theme switch: the name follows the device when it changes, in the system and in a stored choice', async ({ page }) => {
+        const other = theme === 'light' ? 'dark' : 'light';
+        const word = (x: string) => (x === 'light' ? 'Light' : 'Dark');
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto('./?motion=reduce');
+        const btn = await themeSwitch(page, s.name)();
+        await expect(btn).toHaveAccessibleName(`Theme: Follow the system. Switch to ${word(other)}`);
+        await page.emulateMedia({ colorScheme: other });
+        await expect(btn).toHaveAccessibleName(`Theme: Follow the system. Switch to ${word(theme)}`);
+        // A stored choice that equals the device goes to the system; one that differs goes to the device.
+        await page.evaluate((t) => localStorage.setItem('oaf-theme', t), theme);
+        await page.reload();
+        await expect(await themeSwitch(page, s.name)()).toHaveAccessibleName(`Theme: ${word(theme)}. Switch to ${word(other)}`);
+        await page.emulateMedia({ colorScheme: theme });
+        await expect(await themeSwitch(page, s.name)()).toHaveAccessibleName(`Theme: ${word(theme)}. Switch to Follow the system`);
       });
 
       test('targets are 44 px or more, except the link inside a sentence', async ({ page }) => {
@@ -298,6 +328,9 @@ for (const s of screens) {
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-theme', 'dark');
     const dark = await background(page);
+    // A stored dark on a light device: the tap goes to the device scheme (light), the next one to the system.
+    await (await themeSwitch(page, s.name)()).click();
+    await expect(html).toHaveAttribute('data-theme', 'light');
     await (await themeSwitch(page, s.name)()).click();
     await expect(html).not.toHaveAttribute('data-theme', /.*/);
     expect(await page.evaluate(() => localStorage.getItem('oaf-theme'))).toBeNull();
@@ -320,7 +353,7 @@ for (const s of screens) {
     await page.goto('./?theme=dark&motion=reduce');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(() => localStorage.getItem('oaf-theme'))).toBeNull();
-    await expect(await themeSwitch(page, s.name)()).toHaveAccessibleName('Theme: Dark. Switch to Follow the system');
+    await expect(await themeSwitch(page, s.name)()).toHaveAccessibleName('Theme: Dark. Switch to Light');
     // It also wins over a stored choice.
     await page.evaluate(() => localStorage.setItem('oaf-theme', 'light'));
     await page.goto('./?theme=dark&motion=reduce');
@@ -357,14 +390,14 @@ for (const s of screens) {
       seen.push(JSON.stringify(r));
       await btn.click();
     }
-    // Four clicks make a full turn: the first and the last state are the same, and the layout
+    // Three clicks make a full turn (system, dark, light, system on a light device): the first and the last state are the same, and the layout
     // (bar, its actions, the page height) is the same in every state.
     const same = (k: 'bar' | 'acts' | 'main' | 'scrollHeight') => new Set(seen.map((j) => JSON.stringify(JSON.parse(j)[k])));
     expect(same('bar').size, 'bar box').toBe(1);
     expect(same('acts').size, 'actions box').toBe(1);
     expect(same('main').size, 'main box').toBe(1);
     expect(same('scrollHeight').size, 'page height').toBe(1);
-    if (s.name === 'desktop') expect(new Set(seen.map((j) => JSON.parse(j).btn[0])).size, 'icon button box').toBe(1);
+    expect(new Set(seen.map((j) => JSON.parse(j).btn[0])).size, 'switch box').toBe(1);
   });
 
   test(`${s.name}: the switch shows a focus ring from the keyboard and works with Enter and Space`, async ({ page }) => {
@@ -381,10 +414,11 @@ for (const s of screens) {
       return { focusVisible: e.matches(':focus-visible'), style: c.outlineStyle, width: parseFloat(c.outlineWidth) };
     });
     expect(ring).toEqual({ focusVisible: true, style: 'solid', width: 3 });
+    // Light device: system, then the opposite (dark), then the device scheme (light).
     await page.keyboard.press('Enter');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await page.keyboard.press('Space');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.keyboard.press('Space');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
   test(`${s.name}: no flash of the wrong theme at first paint`, async ({ page }) => {
@@ -405,6 +439,7 @@ for (const s of screens) {
       }).observe(document, { childList: true, subtree: true });
     });
     await page.reload();
+    // A proxy: it checks the attribute that picks every colour when the body appears and one frame later, not the painted pixels.
     expect(await page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen[0]), 'theme when the body appears').toBe('dark');
     await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen.length)).toBe(2);
     expect(await page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen)).toEqual(['dark', 'dark']);
