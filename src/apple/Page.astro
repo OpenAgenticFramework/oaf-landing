@@ -1,0 +1,208 @@
+---
+// Page shell of the proposal: head, a quiet bar (name, chapters, install), the chapters, footer.
+// One script: theme, chapter state, copy, menu. Motion is time-based and starts when a block
+// enters the screen (IntersectionObserver); nothing is linked to the scroll position.
+import '../styles/tokens.css';
+import './apple.css';
+import { localeUrl, resolveHref } from '../i18n/urls';
+import type { Translate } from '../i18n/strings';
+import type { Locale } from '../i18n/config';
+import type { Chapter, SiteData } from '../components/types';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  site: SiteData;
+  t: Translate;
+  /** Chapters of the page; pages without chapters (404) pass none and the name links home. */
+  chapters?: Chapter[];
+}
+
+const { locale, title, description, site, t, chapters = [] } = Astro.props;
+const href = (h: string) => resolveHref(locale, h);
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
+    {
+      /* Before first paint: theme (?theme= for captures, else the stored choice, else the system),
+         reduced motion (system setting or ?motion=reduce: class rm), and class js when motion is
+         allowed and IntersectionObserver exists. Only class js hides blocks before they enter;
+         without this script everything is visible and still. */
+    }
+    <script is:inline>(function(){var d=document.documentElement,q=new URLSearchParams(location.search),t=q.get('theme'),s=null;try{s=localStorage.getItem('oaf-theme')}catch(e){}if(t!='light'&&t!='dark')t=s;if(t=='light'||t=='dark')d.dataset.theme=t;if(q.get('motion')=='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches)d.classList.add('rm');else if('IntersectionObserver'in window)d.classList.add('js')})();</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{t('skip.toContent')}</a>
+    <header class="bar">
+      <div class="bar-in">
+        <a class="brand" href={chapters.length ? `#${chapters[0].anchor}` : localeUrl(locale)}><span class="long">{site.name}</span><span class="short">{site.shortName}</span></a>
+        <nav class="chapnav" aria-label={t('nav.chapters')}>
+          <ol>
+            {
+              chapters.map((c) => (
+                <li>
+                  <a href={`#${c.anchor}`} data-chap={c.anchor}>
+                    {c.name}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+        <div class="acts">
+          <button class="icon-btn theme-btn" type="button" data-theme-toggle data-label-light={t('theme.toLight')} data-label-dark={t('theme.toDark')} aria-label={t('theme.toDark')}>
+            <svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.1A7 7 0 0 1 7.9 3.5a7 7 0 1 0 8.6 8.6z"></path></svg>
+            <svg class="i-light" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"></circle><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"></path></svg>
+          </button>
+          <a class="pill" href={href(site.install.href)}>{site.install.label}</a>
+          <details class="menu">
+            <summary class="icon-btn" aria-label={t('nav.chapters')}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"></path></svg>
+            </summary>
+            <div class="sheet">
+              <ol>
+                {
+                  chapters.map((c) => (
+                    <li>
+                      <a href={`#${c.anchor}`} data-chap={c.anchor}>
+                        {c.name}
+                      </a>
+                    </li>
+                  ))
+                }
+              </ol>
+              <button class="sheet-theme" type="button" data-theme-toggle data-label-light={t('theme.toLight')} data-label-dark={t('theme.toDark')}>
+                <span data-w>{t('theme.toDark')}</span>
+              </button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <nav aria-label={t('nav.footer')}>
+        <ul>{site.footer.links.map((l) => <li><a href={href(l.href)}>{l.label}</a></li>)}</ul>
+      </nav>
+      {site.footer.note && <p>{site.footer.note}</p>}
+    </footer>
+
+    <script>
+      const d = document.documentElement;
+      // Theme: two states; a button names the theme it switches to. The choice is stored.
+      const sys = matchMedia('(prefers-color-scheme: dark)');
+      const tbs = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+      const now = () => d.dataset.theme ?? (sys.matches ? 'dark' : 'light');
+      const paint = () => {
+        const to = now() == 'dark' ? 'light' : 'dark';
+        for (const b of tbs) {
+          const label = b.dataset[to == 'dark' ? 'labelDark' : 'labelLight']!;
+          b.dataset.to = to;
+          const w = b.querySelector('[data-w]');
+          if (w) w.textContent = label;
+          else b.setAttribute('aria-label', label);
+        }
+      };
+      for (const b of tbs)
+        b.onclick = () => {
+          d.dataset.theme = now() == 'dark' ? 'light' : 'dark';
+          try {
+            localStorage.setItem('oaf-theme', d.dataset.theme);
+          } catch {}
+          paint();
+        };
+      sys.onchange = paint;
+      paint();
+      // A block plays its entrance once (class in), marked one screen before it reaches the screen
+      // so a chapter is never blank when it arrives. A chapter runs its loops (edge dashes, names,
+      // runs) only while it is on screen (class on). The chapter that holds the middle line of the
+      // screen is the current one. Margins are in px (percentages resolve against the width in the
+      // spec), so the observers are rebuilt when the screen changes size or turns.
+      const links = document.querySelectorAll<HTMLElement>('[data-chap]');
+      const chs = document.querySelectorAll('.ch');
+      let obs: IntersectionObserver[] = [];
+      const watch = () => {
+        for (const o of obs) o.disconnect();
+        const h = innerHeight;
+        const half = (h / 2) | 0;
+        const enter = new IntersectionObserver(
+          (es) => {
+            for (const e of es)
+              if (e.isIntersecting) {
+                e.target.classList.add('in');
+                enter.unobserve(e.target);
+              }
+          },
+          { rootMargin: `0px 0px ${h}px 0px` },
+        );
+        const on = new IntersectionObserver((es) => {
+          for (const e of es) e.target.classList.toggle('on', e.isIntersecting);
+        });
+        const mid = new IntersectionObserver(
+          (es) => {
+            for (const e of es)
+              if (e.isIntersecting)
+                for (const a of links)
+                  if (a.dataset.chap == e.target.id) a.setAttribute('aria-current', 'location');
+                  else a.removeAttribute('aria-current');
+          },
+          { rootMargin: `-${half}px 0px -${h - half - 1}px 0px` },
+        );
+        for (const el of document.querySelectorAll('.rv:not(.in)')) enter.observe(el);
+        for (const c of chs) on.observe(c), mid.observe(c);
+        obs = [enter, on, mid];
+      };
+      watch();
+      let wait: ReturnType<typeof setTimeout> | undefined;
+      addEventListener('resize', () => {
+        clearTimeout(wait);
+        wait = setTimeout(watch, 150);
+      });
+      // Copy the install commands.
+      for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+        const box = b.closest('.code')!;
+        const say = (k: string) => {
+          b.textContent = box.querySelector('[data-copy-status]')!.textContent = b.dataset[k]!;
+          setTimeout(() => (b.textContent = b.dataset.labelCopy!), 2000);
+        };
+        // No clipboard outside a secure context (plain http): the button then says to select.
+        b.onclick = () =>
+          (navigator.clipboard?.writeText([...box.querySelectorAll('.ln')].map((l) => l.textContent).join('\n')) ?? Promise.reject())
+            .then(
+              () => say('labelCopied'),
+              () => say('labelFailed'),
+            );
+      }
+      // The chapters menu closes on a choice, a tap outside it, or Escape.
+      const menu = document.querySelector<HTMLDetailsElement>('.menu')!;
+      menu.onclick = (e) => {
+        if ((e.target as Element).closest('a')) menu.open = false;
+      };
+      // pointerdown, not click: WebKit on touch fires no click for a tap on plain content.
+      document.addEventListener('pointerdown', (e) => {
+        if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
+      });
+      menu.onkeydown = (e) => {
+        if (e.key == 'Escape' && menu.open) {
+          menu.open = false;
+          menu.querySelector('summary')!.focus();
+        }
+      };
+      d.classList.add('ok');
+    </script>
+  </body>
+</html>

@@ -1,18 +1,16 @@
 ---
 // One route for every page in every locale. The composition layer: it reads the content store,
-// renders each section's body, plans the stage from the page's scenes (src/scene/stage.ts) and
+// renders each section's body as a chapter of the proposal layout (src/apple/) and
 // hands typed props to the components.
 import { getCollection, getEntry, getEntries, render } from 'astro:content';
 import { getImage } from 'astro:assets';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import Base from '../layouts/Base.astro';
-import Stage from '../components/stage/Stage.astro';
-import StageStyles from '../components/stage/StageStyles.astro';
-import { sectionComponents } from '../components/registry';
+import Page from '../apple/Page.astro';
+import ChapterView from '../apple/Chapter.astro';
+import { shots } from '../apple/crops';
 import { defaultLocale, isLocale } from '../i18n/config';
 import { makeT } from '../i18n/strings';
-import { planStage } from '../scene/stage';
 import type { CaptureFile, CaptureView, Chapter } from '../components/types';
 
 export async function getStaticPaths() {
@@ -51,12 +49,12 @@ const sections = await Promise.all(
   }),
 );
 
-// Captures of this locale (alt text is per locale), as optimised WebP, two widths each, never wider
-// than the source: wide files 2160 px (most screens) and 2880 px (wide or dense screens); phone
-// files 780 px (DPR up to 2.2) and 1170 px (denser phones). StageStyles.astro picks one per screen.
-// Each scene names captures by id; unknown ids fail the build.
+// Captures of this locale (alt text is per locale). Desktop files as optimised WebP, two widths
+// each, never wider than the source: 2160 px (most screens) and 2880 px (wide or dense screens),
+// made only for captures a chapter shows as a desktop window (src/apple/crops.ts). Phone windows
+// are cut from the phone files at build time by src/apple/cropfiles.ts.
 const WIDE = { base: 2160, large: 2880, quality: 72 };
-const NARROW = { base: 780, large: 1170, quality: 66 };
+const shown = new Set(Object.values(shots).flatMap((p) => (p.wide ? [p.capture] : [])));
 const captureEntries = (await getCollection('captures')).filter((c) => c.id.startsWith(`${locale}/`));
 const webp = async (img: ImageMetadata, width: number, quality: number) => (await getImage({ src: img, width, format: 'webp', quality })).src;
 const captureFile = async (img: ImageMetadata, sizes: typeof WIDE): Promise<CaptureFile> => {
@@ -69,14 +67,12 @@ const captureList: CaptureView[] = await Promise.all(
   captureEntries.map(async (c) => {
     const id = c.id.slice(locale.length + 1);
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`content/captures/${c.id}: file names are lower case words and hyphens`);
-    const narrow = async (img?: ImageMetadata) => (img ? captureFile(img, NARROW) : undefined);
+    const used = shown.has(id);
     return {
       id,
       alt: c.data.alt,
-      light: await captureFile(c.data.light, WIDE),
-      dark: await captureFile(c.data.dark, WIDE),
-      narrowLight: await narrow(c.data.narrowLight),
-      narrowDark: await narrow(c.data.narrowDark),
+      light: used ? await captureFile(c.data.light, WIDE) : { base: '', width: 0 },
+      dark: used ? await captureFile(c.data.dark, WIDE) : { base: '', width: 0 },
     };
   }),
 );
@@ -101,30 +97,18 @@ for (const s of scenes) {
   }
 }
 
-const plan = planStage(
-  scenes.map((s) => ({ id: s.anchor, length: s.length, stage: s.stage })),
-  (id) => Boolean(captures.get(id)?.narrowLight),
-);
-// Only captures the page uses get CSS variables (and can be downloaded).
-const usedIds = new Set([
-  ...plan.shots.map((s) => s.capture),
-  ...scenes.flatMap((s) => (s.still ? [s.still.capture, ...s.still.insets] : [])),
-]);
-const chapters: Chapter[] = scenes.map((s) => ({ anchor: s.anchor, name: s.chapter, length: s.length }));
+const chapters: Chapter[] = scenes.map((s) => ({ anchor: s.anchor, name: s.chapter }));
 ---
 
-<Base locale={locale} title={page.data.title} description={page.data.description} site={site.data} t={t} chapters={chapters}>
-  <StageStyles slot="head" plan={plan} captures={captureList.filter((c) => usedIds.has(c.id))} />
-  <Stage slot="stage" plan={plan} screenUrl={site.data.screenUrl} />
+<Page locale={locale} title={page.data.title} description={page.data.description} site={site.data} t={t} chapters={chapters}>
   {
     sections.map((s) => {
-      const Section = sectionComponents[s.data.kind];
       const Content = s.Content;
       return (
-        <Section data={s.data} locale={locale} t={t} lead={s.lead} last={s.last} captures={captures}>
+        <ChapterView data={s.data} locale={locale} t={t} lead={s.lead} captures={captures}>
           <Content />
-        </Section>
+        </ChapterView>
       );
     })
   }
-</Base>
+</Page>

@@ -99,6 +99,14 @@ still:
   insets: [add-step-palette]
   video: true
   flow: true
+diagram:
+  label: 'Diagram: a manual start sends an item to the Lead triage agent, then to an approval with approved and rejected ports; an approved item goes on to Write a file.'
+  note: Items flow along each connection.
+  items:
+    - { kind: node, title: Manual start, sub: trigger }
+    - { kind: node, title: Lead triage, sub: agent, key: true }
+    - { kind: node, title: Approval, sub: approved or rejected }
+    - { kind: node, title: Write a file, sub: tool }
 ---
 
 Every workflow starts with a trigger: a schedule, a webhook, an inbound email or a manual start. Add steps for agents, logic, data, tools and approvals, then connect them port to port. Items flow along each connection.

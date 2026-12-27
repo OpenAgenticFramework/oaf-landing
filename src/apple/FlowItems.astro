@@ -1,0 +1,46 @@
+---
+// Renders diagram entries (see Flow.astro); groups render their children with this component.
+import type { Entry } from './flow';
+
+interface Props {
+  entries: Entry[];
+}
+
+const { entries } = Astro.props;
+---
+
+{
+  entries.map((e) =>
+    e.type === 'edge' ? (
+      <span class="edge seq" style={`--i:${e.i}`}>
+        <span class="dash" />
+      </span>
+    ) : e.type === 'node' ? (
+      <div class:list={['node', 'seq', e.node.key && 'key', e.node.runs > 0 && 'ws']} style={`--i:${e.i}`}>
+        <span class="n-title">{e.node.title}</span>
+        {e.node.cycle && (
+          <span class="cycle">
+            {e.node.cycle.map((c) => (
+              <span>{c}</span>
+            ))}
+          </span>
+        )}
+        {e.node.sub && <span class="n-sub">{e.node.sub}</span>}
+        {e.node.runs > 0 && (
+          <span class="runs">
+            {Array.from({ length: e.node.runs }, () => (
+              <i />
+            ))}
+          </span>
+        )}
+      </div>
+    ) : (
+      <div class:list={['grp', e.framed && 'framed', `w-${e.direction}`, `n-${e.narrow}`, e.par && 'par']}>
+        {e.label && <p class="grp-label">{e.label}</p>}
+        <div class="grp-items">
+          <Astro.self entries={e.children} />
+        </div>
+      </div>
+    ),
+  )
+}
