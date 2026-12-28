@@ -2,7 +2,9 @@
 // middle of the screen, on a phone (390 x 844) and a desktop (1440 x 900). One layer only, so one
 // chapter shaded at a time; it follows the scroll from chapter to chapter with its edges on the
 // chapter's edges; none on the hero; the bar paints over it; it travels with a transform
-// transition and jumps with reduced motion; no JavaScript, no shade.
+// transition and jumps with reduced motion; a chapter that changes size (late web fonts on a deep
+// link, a chapter growing) puts it back on the current chapter at once; no shade in print or
+// without JavaScript.
 // Headless WebKit runs transitions and observers only when a frame is asked for, so waits ask for
 // frames (pump).
 import { test, expect, type Page } from '@playwright/test';
@@ -118,16 +120,57 @@ for (const s of screens) {
       expect(moving, 'running transitions').toContain('transform');
       expect(moving.filter((p) => p !== 'transform' && p !== 'opacity'), 'only transform (and the hero fade)').toEqual([]);
       await expect.poll(async () => (await pump(page, 100), onChapter(await state(page), 'shape'))).toBe(true);
-      // The shaded chapter runs under the bar: the bar is what paints there.
+      // The shaded chapter runs under the bar: the bar is what paints there. elementFromPoint skips
+      // layers with pointer-events none, so the shade takes hits for this check; otherwise it could
+      // never be found above the bar.
       await page.evaluate(() => scrollTo(0, document.getElementById('shape')!.getBoundingClientRect().top + scrollY + 40));
       await pump(page, 700);
       expect(
         await page.evaluate(() => {
+          const sh = document.querySelector<HTMLElement>('.shade')!;
           const bar = document.querySelector('.bar')!.getBoundingClientRect();
-          return !!document.elementFromPoint(innerWidth / 2, bar.bottom - 4)?.closest('.bar');
+          const under = sh.getBoundingClientRect();
+          sh.style.pointerEvents = 'auto';
+          const hit = document.elementFromPoint(innerWidth / 2, bar.bottom - 4);
+          sh.style.pointerEvents = '';
+          return { underBar: under.top < bar.bottom - 4 && under.bottom > bar.bottom, bar: !!hit?.closest('.bar') };
         }),
-      ).toBe(true);
+        'the shade runs under the bar and the bar takes the point',
+      ).toEqual({ underBar: true, bar: true });
     });
+
+    test('a chapter that changes size: the band goes back on the current chapter at once', async ({ page }) => {
+      await page.goto('./?theme=light');
+      await pump(page, 300);
+      await bring(page, 'workflow');
+      await expect.poll(async () => (await pump(page, 100), onChapter(await state(page), 'workflow'))).toBe(true);
+      await pump(page, 700);
+      // A chapter above grows (the current one moves down), then the current one grows.
+      for (const id of ['describe', 'workflow']) {
+        const ran = await page.evaluate(async (i) => {
+          document.documentElement.style.overflowAnchor = 'none';
+          document.getElementById(i)!.style.paddingBottom = '120px';
+          for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame);
+          return document.querySelector('.shade')!.getAnimations().length;
+        }, id);
+        expect(ran, `${id} grew: no travel, a jump`).toBe(0);
+        await bring(page, 'workflow');
+        await pump(page, 100);
+        expect(onChapter(await state(page), 'workflow'), `${id} grew: band on workflow`).toBe(true);
+      }
+    });
+
+    // Late web fonts (a slow first visit) change the chapters' heights after the band was placed.
+    for (const id of ['own', 'workflow'])
+      test(`deep link #${id} with fonts 2 s late: the band ends on the current chapter`, async ({ page }) => {
+        await page.route(/\.woff2$/, async (r) => (await new Promise((t) => setTimeout(t, 2000)), r.continue()));
+        await page.goto(`./?theme=light#${id}`);
+        await page.evaluate(() => document.fonts.ready);
+        await pump(page, 800);
+        const g = await state(page);
+        expect(g.cur, 'a chapter is current').not.toBeNull();
+        expect(onChapter(g, g.cur!), `band on ${g.cur}: ${g.top}..${g.bottom} vs ${g.chTop}..${g.chBottom}`).toBe(true);
+      });
 
     for (const how of ['query', 'system'] as const) {
       test(`reduced motion (${how}): the shade jumps to the chapter and stays shown`, async ({ page }) => {
@@ -144,6 +187,14 @@ for (const s of screens) {
         }
       });
     }
+
+    test('print: no shade', async ({ page }) => {
+      await page.goto('./?theme=light');
+      await bring(page, 'why');
+      await expect.poll(async () => (await pump(page, 100), (await state(page)).cur)).toBe('why');
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.locator('.shade')).toBeHidden();
+    });
 
     test('no JavaScript: no shade', async ({ browser }) => {
       const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: s.viewport });

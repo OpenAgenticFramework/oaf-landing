@@ -1238,6 +1238,13 @@ main {
   }
 }
 
+/* Print: the band is placed in screen pixels, so it has no place on paper. */
+@media print {
+  .shade {
+    display: none;
+  }
+}
+
 /* ---------- motion: entrances (class js from the head script, class in from the observer) ---------- */
 .js .rv:not(.in) {
   opacity: 0;
