@@ -79,3 +79,9 @@ mockups (full-width band, inset rounded panel) the user chose the full-width ban
   motion to UI interactions that occur frequently." The user asked that the shade move, not blink;
   it is short, carries no meaning of its own and follows "Make motion optional" (reduced motion
   jumps). This is the one override of the HIG named in this update.
+- A chapter that changes size after the band was placed (web fonts that arrive late, text zoom)
+  moves the chapters under it. A ResizeObserver on the chapters puts the band back on the current
+  chapter at once, with no travel. Not in print.
+- Own JS budget: 2944 B, up from 2816 B (user decision, 2026-12-28: raise it just enough for the
+  fix above). Measured 2905 B (2808 B before the fix), plus a 39 B margin. `tests/layout.spec.ts`
+  checks it.

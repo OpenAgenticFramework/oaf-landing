@@ -160,10 +160,14 @@ const themeNames = Object.fromEntries(
       // is a transform transition only. On the first call the matrix is invalid (no old place) and
       // is ignored: the layer just appears. The CSS hides it while the hero is current. The
       // observers are rebuilt on resize and report the current chapter again, which places it again.
+      // A chapter that changes size (late web fonts, text zoom) moves the chapters under it, so a
+      // size change of any chapter (its border box, so padding counts) places the band on the current
+      // one again, at once (no travel).
       const sh = document.querySelector<HTMLElement>('.shade')!;
       const ss = sh.style;
       let top: number;
       let tall: number;
+      let cur: HTMLElement | undefined;
       const place = ({ offsetTop: t, offsetHeight: h }: HTMLElement) => {
         ss.cssText = `top:${t}px;height:${h}px;transition:0s;transform:matrix(1,0,0,${tall / h},0,${top - t})`;
         sh.offsetTop;
@@ -171,6 +175,9 @@ const themeNames = Object.fromEntries(
         top = t;
         tall = h;
       };
+      // No old height: the matrix is invalid, as on the first call, so the band jumps.
+      const fit = new ResizeObserver(() => cur && ((tall = NaN), place(cur)));
+      for (const c of chs) fit.observe(c, { box: 'border-box' });
       let obs: IntersectionObserver[] = [];
       const watch = () => {
         for (const o of obs) o.disconnect();
@@ -193,7 +200,7 @@ const themeNames = Object.fromEntries(
           (es) => {
             for (const e of es)
               if (e.isIntersecting) {
-                place(e.target as HTMLElement);
+                place((cur = e.target as HTMLElement));
                 for (const a of links)
                   if (a.dataset.chap == e.target.id) a.setAttribute('aria-current', 'location');
                   else a.removeAttribute('aria-current');

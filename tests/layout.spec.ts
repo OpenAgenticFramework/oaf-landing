@@ -9,9 +9,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { CHAPTERS, chapterProblems, goTo, scrollThrough, shift } from './layout-helpers';
 
-// Own JS (head script, theme, chapter state, copy, menu): budget 2.75 KB (user decision,
-// 2026-12-26).
-const JS_BUDGET = 2816;
+// Own JS (head script, theme, chapter state, section shade, copy, menu): budget 2944 B (user
+// decision, 2026-12-28: raised from 2816 B just enough to put the section shade back on its chapter
+// when a chapter changes size; 2905 B measured plus a 39 B margin). ADR 0006, update 2026-12-28.
+const JS_BUDGET = 2944;
 const ORIGIN = `http://127.0.0.1:${process.env.LANDING_PORT ?? 5294}`;
 const DIAGRAMS = ['why', 'workflow', 'own'];
 const PICTURES = ['top', 'describe', 'shape', 'change', 'local', 'trace'];
