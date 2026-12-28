@@ -2,8 +2,9 @@
  * Proposal "apple": one quiet page for phone and desktop. Reads tokens.css (semantic and component
  * layers). Phone layout up to 760 px; wide layout from 761 px.
  * Type follows the iOS text styles on phones (Large Title 34, Title 1 28, Body 17, Subhead 15,
- * Footnote 13) and scales up on wide screens. No boxed text, no full-width rules: groups are made
- * with space; pictures and diagram nodes are the only surfaces.
+ * Footnote 13) and scales up on wide screens. No boxed text: groups are made with space; pictures
+ * and diagram nodes are the only surfaces. One exception: the section shade, a full-width band with
+ * hairlines behind the current chapter (user decision, 2026-12-28).
  */
 :root {
   --a-gutter: clamp(16px, 4vw, 48px);
@@ -638,10 +639,12 @@ h2 {
   }
 }
 
+/* The hairline keeps the group visible when its chapter carries the section shade (same gray). */
 .grp.framed {
   padding: 10px var(--gp) var(--gp);
   border-radius: calc(var(--a-radius-sm) + 8px);
   background: var(--oaf-color-bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--a-hair);
 }
 
 .grp-label {
@@ -828,11 +831,13 @@ h2 {
 }
 
 /* ---------- install ---------- */
+/* The hairline keeps the dark terminal's edge on the dark section shade (code-bg and bg-subtle differ by 1.03:1 there). */
 .code {
   overflow: hidden;
   border-radius: var(--a-radius-sm);
   background: var(--oaf-color-code-bg);
   color: var(--oaf-color-code-fg);
+  box-shadow: 0 0 0 1px var(--a-hair);
 }
 
 .code-bar {
@@ -1176,6 +1181,60 @@ h2 {
 
   .brand .short {
     display: none;
+  }
+}
+
+/* ---------- section shade: one full-width band with hairlines behind the current chapter, placed
+   by the page script (shown only with class ok, so none without the script; hidden while the hero
+   is current). At rest it has no transform and no own compositing layer; it travels with a
+   transform transition only; with reduced motion it jumps. ---------- */
+main {
+  position: relative;
+  isolation: isolate;
+}
+
+.shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: 0;
+  background: var(--oaf-color-bg-subtle);
+  box-shadow:
+    inset 0 1px var(--a-hair),
+    inset 0 -1px var(--a-hair);
+  transform-origin: 0 0;
+  transition:
+    transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.3s linear;
+  pointer-events: none;
+}
+
+:root:not(.ok) .shade {
+  display: none;
+}
+
+/* No shade while the hero (first chapter) is current, or before any chapter is marked (load). */
+:root:not(:has(.chapnav a[aria-current])) .shade,
+:root:has(.chapnav li:first-child a[aria-current]) .shade {
+  opacity: 0;
+}
+
+/* Increased contrast: the tint alone is too faint to read as a group, so it gets a clear edge. */
+@media (prefers-contrast: more) {
+  .shade {
+    --a-hair: color-mix(in oklab, var(--oaf-color-fg) 35%, transparent);
+  }
+}
+
+.rm .shade {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shade {
+    transition: none;
   }
 }
 
