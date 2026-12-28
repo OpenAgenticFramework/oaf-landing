@@ -105,6 +105,7 @@ const themeNames = Object.fromEntries(
     </header>
 
     <main id="main">
+      <div class="shade" aria-hidden="true"></div>
       <slot />
     </main>
 
@@ -153,6 +154,23 @@ const themeNames = Object.fromEntries(
       // spec), so the observers are rebuilt when the screen changes size or turns.
       const links = document.querySelectorAll<HTMLElement>('[data-chap]');
       const chs = document.querySelectorAll('.ch');
+      // Section shade (the layer is in the page, shown only with class ok): placed with top and
+      // height on the current chapter, no transform at rest, so it paints with the page. On a change
+      // it is drawn back at the old place (matrix: scaleY, translateY) and released, so the travel
+      // is a transform transition only. On the first call the matrix is invalid (no old place) and
+      // is ignored: the layer just appears. The CSS hides it while the hero is current. The
+      // observers are rebuilt on resize and report the current chapter again, which places it again.
+      const sh = document.querySelector<HTMLElement>('.shade')!;
+      const ss = sh.style;
+      let top: number;
+      let tall: number;
+      const place = ({ offsetTop: t, offsetHeight: h }: HTMLElement) => {
+        ss.cssText = `top:${t}px;height:${h}px;transition:0s;transform:matrix(1,0,0,${tall / h},0,${top - t})`;
+        sh.offsetTop;
+        ss.transition = ss.transform = '';
+        top = t;
+        tall = h;
+      };
       let obs: IntersectionObserver[] = [];
       const watch = () => {
         for (const o of obs) o.disconnect();
@@ -174,10 +192,12 @@ const themeNames = Object.fromEntries(
         const mid = new IntersectionObserver(
           (es) => {
             for (const e of es)
-              if (e.isIntersecting)
+              if (e.isIntersecting) {
+                place(e.target as HTMLElement);
                 for (const a of links)
                   if (a.dataset.chap == e.target.id) a.setAttribute('aria-current', 'location');
                   else a.removeAttribute('aria-current');
+              }
           },
           { rootMargin: `-${half}px 0px -${h - half - 1}px 0px` },
         );

@@ -58,3 +58,24 @@ of 0005 (update 2026-12-23).
 - The switch itself is a user decision over Apple HIG: `dark-mode.md` says "Avoid offering an
   app-specific appearance setting." It stays, and with it the follow-the-system state, which keeps
   the HIG default reachable. This is the one override of the HIG named in this update.
+
+## Update, 2026-12-28
+
+User decision: a subtle shade tells the chapters apart and moves with the reading. Of the two
+mockups (full-width band, inset rounded panel) the user chose the full-width band.
+
+- One layer in `main`, behind the content, in `--oaf-color-bg-subtle` with a hairline (fg at 12%)
+  at its top and bottom edges. It covers the whole box of the chapter that holds the middle of the
+  screen (the chapter the bar marks as current), so only one chapter is shaded at a time. None on
+  the hero. The bar paints over it.
+- It is placed by the existing chapter observer; nothing is linked to the scroll position. On a
+  change it travels to the next chapter in 0.5 s with a transform transition only; at rest it has
+  no transform. Reduced motion: it jumps and stays shown. No JavaScript: no shade.
+- Increased contrast raises the hairline to fg at 35%. Diagram group plates and the terminal get a
+  hairline so they stay visible on the shade (same or close gray).
+- The band and its hairlines are an exception to "no full-width rules" in the header of
+  `src/apple/apple.css`, which now names it.
+- The travel is a user decision over Apple HIG: `motion.md` says "In apps, generally avoid adding
+  motion to UI interactions that occur frequently." The user asked that the shade move, not blink;
+  it is short, carries no meaning of its own and follows "Make motion optional" (reduced motion
+  jumps). This is the one override of the HIG named in this update.
